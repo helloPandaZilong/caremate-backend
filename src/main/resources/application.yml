@@ -1,0 +1,30 @@
+spring:
+  application:
+    name: caremate-shop
+
+  datasource:
+    url: jdbc:mysql://localhost:3306/caremate?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Seoul
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+  jpa:
+    hibernate:
+      # 1번이 정의한 공통 DDL을 기준으로 동작 (4번이 임의로 스키마 생성하지 않음)
+      ddl-auto: validate
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+server:
+  port: 8080
+
+logging:
+  level:
+    com.caremate.shop: debug
