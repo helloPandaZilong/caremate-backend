@@ -1,0 +1,22 @@
+package com.caremate.batch.repository;
+
+import com.caremate.batch.entity.MonthlySettlement;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface MonthlySettlementRepository extends JpaRepository<MonthlySettlement, Long> {
+
+    // 수리점 + 연월로 정산 조회 (UNIQUE 키 기반)
+    Optional<MonthlySettlement> findByRepairShopIdAndSettlementMonth(Long repairShopId, String settlementMonth);
+
+    // 동일 연월 SUCCESS 존재 여부 확인 (중복 실행 방지)
+    boolean existsBySettlementMonth(String settlementMonth);
+
+    // 수리점별 정산 목록 조회 (최신순)
+    List<MonthlySettlement> findByRepairShopIdOrderBySettlementMonthDesc(Long repairShopId);
+
+    // 특정 연월 전체 수리점 정산 조회 (관리자 통계용)
+    List<MonthlySettlement> findBySettlementMonth(String settlementMonth);
+}
