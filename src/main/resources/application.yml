@@ -35,6 +35,16 @@ spring:
     job:
       enabled: false
 
+  cloud:
+    aws:
+      s3:
+        bucket: ${S3_BUCKET:caremate-dummy-bucket}
+      region:
+        static: ap-northeast-2
+      credentials:
+        access-key: ${AWS_ACCESS_KEY:dummy-access-key}
+        secret-key: ${AWS_SECRET_KEY:dummy-secret-key}
+
 jwt:
   secret: ${JWT_SECRET:Y2FyZW1hdGUtc3VwZXItc2VjcmV0LWtleS1mb3Itaml3dC1obWFjLXNoYTI1Ni1taW4tMzJieXRlcw==}
   access-expiration: 1800000
@@ -42,13 +52,3 @@ jwt:
 
 server:
   port: ${PORT:8080}
-
-cloud:
-  aws:
-    s3:
-      bucket: ${S3_BUCKET}
-    region:
-      static: ap-northeast-2
-    credentials:
-      access-key: ${AWS_ACCESS_KEY}
-      secret-key: ${AWS_SECRET_KEY}

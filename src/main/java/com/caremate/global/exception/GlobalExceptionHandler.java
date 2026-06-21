@@ -7,6 +7,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.stream.Collectors;
 
@@ -37,6 +38,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException e) {
         ErrorCode ec = ErrorCode.FORBIDDEN;
+        return ResponseEntity.status(ec.getStatus()).body(ApiResponse.error(ec.getCode(), ec.getMessage()));
+    }
+
+    // 미구현된 URL 호출시(404)
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNotFound(NoResourceFoundException e) {
+        ErrorCode ec = ErrorCode.RESOURCE_NOT_FOUND;
+        log.warn("[리소스 없음] {}", e.getResourcePath());
         return ResponseEntity.status(ec.getStatus()).body(ApiResponse.error(ec.getCode(), ec.getMessage()));
     }
 
