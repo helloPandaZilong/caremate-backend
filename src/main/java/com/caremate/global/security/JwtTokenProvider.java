@@ -15,39 +15,38 @@ import java.util.Date;
 @Component
 public class JwtTokenProvider {
     private final String secret;
-    private final long accessValidity;
-    private final long refreshValidity;
+    private final long accessExpiration;
+    private final long refreshExpiration;
     private SecretKey key;
 
     public JwtTokenProvider(
             @Value("${jwt.secret}") String secret,
-            @Value("${jwt.access-token-validity}") long accessValidity,
-            @Value("${jwt.refresh-token-validity}") long refreshValidity) {
+            @Value("${jwt.access-expiration}") long accessExpiration,
+            @Value("${jwt.refresh-expiration}") long refreshExpiration) {
         this.secret = secret;
-        this.accessValidity = accessValidity;
-        this.refreshValidity = refreshValidity;
+        this.accessExpiration = accessExpiration;
+        this.refreshExpiration = refreshExpiration;
     }
 
     @PostConstruct
     void init() {
-        // Base64 디코딩된 키가 32바이트 미만이면 여기서 예외 발생 → 시크릿을 늘리세요
         this.key = Keys.hmacShaKeyFor(Decoders.BASE64.decode(secret));
     }
 
     public String createAccessToken(Long memberId, String role, String email) {
-        return create(memberId, role, email, accessValidity);
+        return create(memberId, role, email, accessExpiration);
     }
 
     public String createRefreshToken(Long memberId, String role, String email) {
-        return create(memberId, role, email, refreshValidity);
+        return create(memberId, role, email, refreshExpiration);
     }
 
     private String create(Long memberId, String role, String email, long validity) {
         Date now = new Date();
         return Jwts.builder()
                 .subject(String.valueOf(memberId))   // sub = memberId
-                .claim("role", role)                 // role = CUSTOMER/REPAIR_SHOP/ADMIN
-                .claim("email", email)
+                .claim("role", role) // role = CUSTOMER/REPAIR_SHOP/ADMIN
+                .claim("email", email) // email 정보 포함
                 .issuedAt(now)
                 .expiration(new Date(now.getTime() + validity))
                 .signWith(key)
