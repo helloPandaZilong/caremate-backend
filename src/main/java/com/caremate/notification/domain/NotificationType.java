@@ -1,0 +1,24 @@
+package com.caremate.notification.domain;
+
+/** 인앱 알람 타입 */
+public enum NotificationType {
+
+    // 접수 워크플로우
+    ORDER_RECEIVED,
+    ORDER_ACCEPTED,
+    ORDER_REJECTED,
+    NO_SHOW,
+
+    // 결제/정산
+    PAYMENT_REQUESTED,
+    PAYMENT_COMPLETED,
+    ESTIMATED_CLAIM_NOTICE,
+
+    // 청구
+    CLAIM_DISPATCH_SUCCESS,
+    CLAIM_DISPATCH_FAILED,
+
+    // 월말 배치
+    BATCH_COMPLETED,
+    BATCH_FAILED
+}
