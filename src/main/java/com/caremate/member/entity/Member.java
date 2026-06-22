@@ -64,6 +64,7 @@ public class Member {
         this.updatedAt = LocalDateTime.now();
     }
 
+    // 고객 계정 생성
     public static Member createCustomer(String email, String password, String name, String phoneNumber) {
         return Member.builder()
                 .email(email)
