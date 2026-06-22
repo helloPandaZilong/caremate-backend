@@ -2,10 +2,7 @@ package com.caremate.payment.controller;
 
 import com.caremate.global.response.ApiResponse;
 import com.caremate.payment.dto.*;
-import com.caremate.payment.service.PaymentConfirmService;
-import com.caremate.payment.service.PaymentFailService;
-import com.caremate.payment.service.PaymentInfoService;
-import com.caremate.payment.service.PaymentReadyService;
+import com.caremate.payment.service.*;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +19,7 @@ public class PaymentController {
     private final PaymentInfoService paymentInfoService;
     private final PaymentFailService paymentFailService;
     private final PaymentConfirmService paymentConfirmService;
+    private final PaymentReceiptService paymentReceiptService;
 
     /**
      * 결제 정보 조회
@@ -52,8 +50,6 @@ public class PaymentController {
     /**
      * 결제 승인 콜백
      * POST /api/customer/payments/confirm
-     * - PG 재검증 + 단일 @Transactional (9.5)
-     * - SettlementEngine 호출 (5번)
      */
     @PostMapping("/confirm")
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -67,7 +63,6 @@ public class PaymentController {
     /**
      * 결제 실패 처리
      * POST /api/customer/payments/fail
-     * - 상태는 REPAIR_DONE 유지
      */
     @PostMapping("/fail")
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -76,5 +71,18 @@ public class PaymentController {
             @RequestBody @Valid PaymentFailRequest request) {
 
         return ResponseEntity.ok(ApiResponse.success(paymentFailService.fail(memberId, request)));
+    }
+
+    /**
+     * 결제 영수증 조회
+     * GET /api/customer/payments/{paymentId}/receipt
+     */
+    @GetMapping("/{paymentId}/receipt")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<ApiResponse<PaymentReceiptResponse>> getReceipt(
+            @AuthenticationPrincipal Long memberId,
+            @PathVariable Long paymentId) {
+
+        return ResponseEntity.ok(ApiResponse.success(paymentReceiptService.getReceipt(memberId, paymentId)));
     }
 }
