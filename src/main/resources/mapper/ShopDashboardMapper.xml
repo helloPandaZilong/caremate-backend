@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.caremate.dashboard.mapper.ShopDashboardMapper">
+
+    <!-- 수신건수 (RECEIVED), 수리중 건수 (IN_REPAIR) 공용 -->
+    <select id="countByShopAndStatus" resultType="long">
+        SELECT COUNT(*)
+        FROM repair_orders
+        WHERE repair_shop_id = #{shopId}
+          AND status = #{status}
+    </select>
+
+    <!-- 오늘 수리완료(REPAIR_DONE 전이) 건수: updated_at 기준 -->
+    <select id="countRepairDoneToday" resultType="long">
+        SELECT COUNT(*)
+        FROM repair_orders
+        WHERE repair_shop_id = #{shopId}
+          AND status = 'REPAIR_DONE'
+          AND DATE(updated_at) = CURDATE()
+    </select>
+
+    <!-- 최근 접수 미리보기: members(1번 소유)와 조인하여 고객명 표시 -->
+    <select id="findRecentOrders" resultType="com.caremate.dashboard.dto.DashboardResponse$RecentOrderItem">
+        SELECT
+            o.id                AS id,
+            o.order_no          AS orderNo,
+            m.name               AS customerName,
+            o.status             AS status,
+            o.reserved_visit_at  AS reservedVisitAt,
+            o.created_at         AS createdAt
+        FROM repair_orders o
+        JOIN members m ON m.id = o.member_id
+        WHERE o.repair_shop_id = #{shopId}
+        ORDER BY o.created_at DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>
