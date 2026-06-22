@@ -2,11 +2,15 @@ package com.caremate.payment.service;
 
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
+import com.caremate.order.entity.OrderStatus;
+import com.caremate.order.entity.RepairOrder;
+import com.caremate.order.repository.RepairOrderRepository;
 import com.caremate.payment.dto.PaymentReadyRequest;
 import com.caremate.payment.dto.PaymentReadyResponse;
 import com.caremate.payment.repository.PaymentRepository;
+import com.caremate.repair.entity.RepairReport;
+import com.caremate.repair.repository.RepairReportRepository;
 import lombok.RequiredArgsConstructor;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,54 +21,44 @@ import java.util.UUID;
 public class PaymentReadyService {
 
     private final PaymentRepository paymentRepository;
-    private final JdbcTemplate jdbcTemplate;
+    private final RepairOrderRepository repairOrderRepository;
+    private final RepairReportRepository repairReportRepository;
 
     @Transactional(readOnly = true)
     public PaymentReadyResponse ready(Long memberId, PaymentReadyRequest request) {
         Long orderId = request.getOrderId();
 
-        // 1. repair_orders 조회 (4번 엔티티 미존재 → JdbcTemplate 직접 조회)
-        //    - 소유자 검증: member_id 일치 확인
-        //    - 상태 가드: REPAIR_DONE 상태에서만 결제 가능
-        String sql = "SELECT order_no, status, member_id, " +
-                     "(SELECT total_repair_cost FROM repair_reports WHERE repair_order_id = ro.id) AS total_repair_cost " +
-                     "FROM repair_orders ro WHERE ro.id = ?";
-
-        var rows = jdbcTemplate.queryForList(sql, orderId);
-
-        if (rows.isEmpty()) {
-            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
-        }
-
-        var row = rows.get(0);
-        String status = (String) row.get("status");
-        Long orderMemberId = (Long) row.get("member_id");
-        String orderNo = (String) row.get("order_no");
-        Integer totalRepairCost = (Integer) row.get("total_repair_cost");
+        // 1. repair_orders 조회
+        RepairOrder order = repairOrderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
 
         // 2. 본인 소유 검증
-        if (!orderMemberId.equals(memberId)) {
+        if (!order.getMemberId().equals(memberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
         // 3. 상태 가드 — REPAIR_DONE 상태에서만 결제 준비 가능
-        if (!"REPAIR_DONE".equals(status)) {
+        if (order.getStatus() != OrderStatus.REPAIR_DONE) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
-        // 4. 이미 결제가 존재하면 중복 결제 방지 (멱등 가드)
+        // 4. 멱등 가드 — 이미 결제가 존재하면 중복 결제 방지
         if (paymentRepository.existsByRepairOrderId(orderId)) {
             throw new BusinessException(ErrorCode.DUPLICATE_RESOURCE);
         }
 
-        // 5. PG 결제 식별자 생성 (실제 PG 연동 시 PG사 SDK로 교체)
+        // 5. 총수리비 조회 (임시 RepairReport 엔티티, 5번 정식 엔티티 공유 시 교체)
+        RepairReport report = repairReportRepository.findByRepairOrderId(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+
+        // 6. PG 결제 식별자 생성 (실제 PG 연동 시 PG사 SDK로 교체)
         String paymentKey = "PAY-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
 
         return PaymentReadyResponse.builder()
                 .orderId(orderId)
-                .orderNo(orderNo)
+                .orderNo(order.getOrderNo())
                 .paymentKey(paymentKey)
-                .amount(totalRepairCost != null ? totalRepairCost : 0)
+                .amount(report.getTotalRepairCost())
                 .build();
     }
 }
