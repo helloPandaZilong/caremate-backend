@@ -16,7 +16,7 @@ public class RefreshTokenService {
     private final StringRedisTemplate redis;
     private final JwtTokenProvider jwtTokenProvider;
 
-    public void saveRefreshToken(String refreshToken, Long memberId) {
+    public void saveRefreshToken(Long memberId, String refreshToken) {
         long ttl = jwtTokenProvider.getRemainingMillis(refreshToken);
         redis.opsForValue().set(RT_PREFIX + memberId, refreshToken, Duration.ofMillis(ttl));
     }
