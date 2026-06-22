@@ -53,7 +53,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/repair-shops", "/api/repair-shops/**").permitAll()
 
                         // 역할별 공개
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN") // 관리자만
+                        .requestMatchers("/api/admin/**", "/api/shop/**", "/api/customer/**").hasRole("ADMIN") // 관리자만
                         .requestMatchers("/api/shop/**").hasRole("REPAIR_SHOP") // 수리점만
                         .requestMatchers("/api/customer/**").hasRole("CUSTOMER") // 수리 고객만
                         .requestMatchers("/api/notifications/**").hasAnyRole("CUSTOMER", "REPAIR_SHOP", "ADMIN") // 로그인된 사용자
