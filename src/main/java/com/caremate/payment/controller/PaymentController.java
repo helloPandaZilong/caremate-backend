@@ -1,8 +1,10 @@
 package com.caremate.payment.controller;
 
 import com.caremate.global.response.ApiResponse;
+import com.caremate.payment.dto.PaymentInfoResponse;
 import com.caremate.payment.dto.PaymentReadyRequest;
 import com.caremate.payment.dto.PaymentReadyResponse;
+import com.caremate.payment.service.PaymentInfoService;
 import com.caremate.payment.service.PaymentReadyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +19,22 @@ import org.springframework.web.bind.annotation.*;
 public class PaymentController {
 
     private final PaymentReadyService paymentReadyService;
+    private final PaymentInfoService paymentInfoService;
+
+    /**
+     * 결제 정보 조회
+     * GET /api/customer/payments/info/{orderId}
+     * - 총수리비 조회 (REPAIR_DONE 이후 상태에서만 가능)
+     */
+    @GetMapping("/info/{orderId}")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<ApiResponse<PaymentInfoResponse>> getInfo(
+            @AuthenticationPrincipal Long memberId,
+            @PathVariable Long orderId) {
+
+        PaymentInfoResponse response = paymentInfoService.getInfo(memberId, orderId);
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
 
     /**
      * 결제 준비
