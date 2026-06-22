@@ -1,0 +1,64 @@
+package com.caremate.shop.entity;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+/**
+ * repair_shops 테이블 (ERD 4.2) - 13장 shop 도메인 패키지
+ * - members 1:1 (role = REPAIR_SHOP)
+ * - created_at 컬럼 없음 (members.created_at과 동일 취급)
+ */
+@Entity
+@Table(name = "repair_shops")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+public class RepairShop {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "member_id", nullable = false)
+    private Long memberId;
+
+    @Column(name = "business_number", nullable = false, unique = true, length = 20)
+    private String businessNumber;
+
+    @Column(name = "shop_name", nullable = false, length = 100)
+    private String shopName;
+
+    @Column(nullable = false, length = 255)
+    private String address;
+
+    @Column(nullable = false, precision = 10, scale = 7)
+    private BigDecimal latitude;
+
+    @Column(nullable = false, precision = 10, scale = 7)
+    private BigDecimal longitude;
+
+    @Column(nullable = false, length = 20)
+    private String phone;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private ShopStatus status;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    @PrePersist
+    @PreUpdate
+    void touch() {
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public enum ShopStatus {
+        ACTIVE, INACTIVE
+    }
+}
