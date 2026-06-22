@@ -1,24 +1,20 @@
 package com.caremate.order.entity;
 
 import jakarta.persistence.*;
-import lombok.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
 /**
- * order_status_histories 테이블 (ERD 4.8) - INSERT ONLY
- * 애플리케이션 레벨에서 UPDATE/DELETE를 절대 수행하지 않는다.
- * changedBy = null 이면 시스템(스케줄러) 처리.
+ * 상태 변경 이력 - INSERT ONLY (11.10 무결성 규칙).
  */
 @Entity
 @Table(name = "order_status_histories")
 @Getter
-@Setter
-@NoArgsConstructor
-@AllArgsConstructor
-@Builder
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OrderStatusHistory {
 
     @Id
@@ -28,27 +24,30 @@ public class OrderStatusHistory {
     @Column(name = "repair_order_id", nullable = false)
     private Long repairOrderId;
 
-    @Enumerated(EnumType.STRING)
     @Column(name = "previous_status", nullable = false, length = 30)
-    private OrderStatus previousStatus;
+    private String previousStatus;
 
-    @Enumerated(EnumType.STRING)
     @Column(name = "changed_status", nullable = false, length = 30)
-    private OrderStatus changedStatus;
+    private String changedStatus;
 
-    /** 시스템(스케줄러) 처리 시 null */
+    /** NULL = 시스템 */
     @Column(name = "changed_by")
     private Long changedBy;
 
-    @JdbcTypeCode(SqlTypes.LONGVARCHAR)
-    @Column(name = "note", columnDefinition = "TEXT")
+    @Column(columnDefinition = "TEXT")
     private String note;
 
-    @Column(name = "changed_at", nullable = false, updatable = false)
+    @Column(name = "changed_at", nullable = false)
     private LocalDateTime changedAt;
 
-    @PrePersist
-    void onCreate() {
+    @Builder
+    private OrderStatusHistory(Long repairOrderId, String previousStatus, String changedStatus,
+                               Long changedBy, String note) {
+        this.repairOrderId = repairOrderId;
+        this.previousStatus = previousStatus;
+        this.changedStatus = changedStatus;
+        this.changedBy = changedBy;
+        this.note = note;
         this.changedAt = LocalDateTime.now();
     }
 }

@@ -4,10 +4,9 @@ import com.caremate.shop.entity.ShopOperatingHours;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface ShopOperatingHoursRepository extends JpaRepository<ShopOperatingHours, Long> {
-
-    List<ShopOperatingHours> findByRepairShopIdOrderByDayOfWeek(Long repairShopId);
-
-    void deleteByRepairShopId(Long repairShopId);
+    List<ShopOperatingHours> findAllByRepairShopIdOrderByDayOfWeekAsc(Long repairShopId);
+    Optional<ShopOperatingHours> findByRepairShopIdAndDayOfWeek(Long repairShopId, Integer dayOfWeek);
 }
