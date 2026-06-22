@@ -1,0 +1,19 @@
+package com.caremate.batch.repository;
+
+import com.caremate.batch.entity.BatchExecutionLog;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface BatchExecutionLogRepository extends JpaRepository<BatchExecutionLog, Long> {
+
+    // 동일 연월 SUCCESS 레코드 존재 여부 확인 (중복 실행 방지)
+    boolean existsBySettlementMonthAndStatus(String settlementMonth, String status);
+
+    // 특정 연월 배치 로그 조회
+    Optional<BatchExecutionLog> findBySettlementMonth(String settlementMonth);
+
+    // 전체 배치 로그 최신순 조회 (관리자 로그 화면)
+    List<BatchExecutionLog> findAllByOrderByExecutedAtDesc();
+}
