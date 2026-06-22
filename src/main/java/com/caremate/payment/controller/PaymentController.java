@@ -2,6 +2,7 @@ package com.caremate.payment.controller;
 
 import com.caremate.global.response.ApiResponse;
 import com.caremate.payment.dto.*;
+import com.caremate.payment.service.PaymentConfirmService;
 import com.caremate.payment.service.PaymentFailService;
 import com.caremate.payment.service.PaymentInfoService;
 import com.caremate.payment.service.PaymentReadyService;
@@ -20,11 +21,11 @@ public class PaymentController {
     private final PaymentReadyService paymentReadyService;
     private final PaymentInfoService paymentInfoService;
     private final PaymentFailService paymentFailService;
+    private final PaymentConfirmService paymentConfirmService;
 
     /**
      * 결제 정보 조회
      * GET /api/customer/payments/info/{orderId}
-     * - 총수리비 조회 (REPAIR_DONE 이후 상태에서만 가능)
      */
     @GetMapping("/info/{orderId}")
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -32,15 +33,12 @@ public class PaymentController {
             @AuthenticationPrincipal Long memberId,
             @PathVariable Long orderId) {
 
-        PaymentInfoResponse response = paymentInfoService.getInfo(memberId, orderId);
-        return ResponseEntity.ok(ApiResponse.success(response));
+        return ResponseEntity.ok(ApiResponse.success(paymentInfoService.getInfo(memberId, orderId)));
     }
 
     /**
      * 결제 준비
      * POST /api/customer/payments/ready
-     * - 서버가 paymentKey·orderId·금액을 생성해 반환
-     * - FE가 이 값으로 PG SDK 호출
      */
     @PostMapping("/ready")
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -48,15 +46,28 @@ public class PaymentController {
             @AuthenticationPrincipal Long memberId,
             @RequestBody @Valid PaymentReadyRequest request) {
 
-        PaymentReadyResponse response = paymentReadyService.ready(memberId, request);
-        return ResponseEntity.ok(ApiResponse.success(response));
+        return ResponseEntity.ok(ApiResponse.success(paymentReadyService.ready(memberId, request)));
+    }
+
+    /**
+     * 결제 승인 콜백
+     * POST /api/customer/payments/confirm
+     * - PG 재검증 + 단일 @Transactional (9.5)
+     * - SettlementEngine 호출 (5번)
+     */
+    @PostMapping("/confirm")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<ApiResponse<PaymentConfirmResponse>> confirm(
+            @AuthenticationPrincipal Long memberId,
+            @RequestBody @Valid PaymentConfirmRequest request) {
+
+        return ResponseEntity.ok(ApiResponse.success(paymentConfirmService.confirm(memberId, request)));
     }
 
     /**
      * 결제 실패 처리
      * POST /api/customer/payments/fail
-     * - PG 결제 실패 시 호출
-     * - 상태는 REPAIR_DONE 유지 (별도 전이 없음)
+     * - 상태는 REPAIR_DONE 유지
      */
     @PostMapping("/fail")
     @PreAuthorize("hasRole('CUSTOMER')")
@@ -64,7 +75,6 @@ public class PaymentController {
             @AuthenticationPrincipal Long memberId,
             @RequestBody @Valid PaymentFailRequest request) {
 
-        PaymentFailResponse response = paymentFailService.fail(memberId, request);
-        return ResponseEntity.ok(ApiResponse.success(response));
+        return ResponseEntity.ok(ApiResponse.success(paymentFailService.fail(memberId, request)));
     }
 }
