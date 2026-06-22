@@ -1,0 +1,41 @@
+package com.caremate.auth.service;
+
+import com.caremate.global.security.JwtAuthFilter;
+import com.caremate.global.security.JwtTokenProvider;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.stereotype.Service;
+
+import java.time.Duration;
+
+@Service
+@RequiredArgsConstructor
+public class RefreshTokenService {
+    private static final String RT_PREFIX = "refresh:";
+
+    private final StringRedisTemplate redis;
+    private final JwtTokenProvider jwtTokenProvider;
+
+    public void saveRefreshToken(String refreshToken, Long memberId) {
+        long ttl = jwtTokenProvider.getRemainingMillis(refreshToken);
+        redis.opsForValue().set(RT_PREFIX + memberId, refreshToken, Duration.ofMillis(ttl));
+    }
+
+    // 토큰 재발급시 대조
+    public String findRefreshToken(Long memberId) {
+        return redis.opsForValue().get(RT_PREFIX + memberId);
+    }
+
+    // 로그아웃시
+    public void removeRefreshToken(Long memberId) {
+        redis.delete(RT_PREFIX + memberId);
+    }
+
+    // 로그아웃된 엑세스 토큰 블랙리스트에 등록
+    public void blacklistRefreshToken(String accessToken) {
+        long ttl = jwtTokenProvider.getRemainingMillis(accessToken);
+        if(ttl > 0 ){
+            redis.opsForValue().set(JwtAuthFilter.BLACKLIST_PREFIX + accessToken, "logout", Duration.ofMillis(ttl));
+        }
+    }
+}
