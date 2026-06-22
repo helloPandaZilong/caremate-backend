@@ -1,9 +1,8 @@
 package com.caremate.payment.controller;
 
 import com.caremate.global.response.ApiResponse;
-import com.caremate.payment.dto.PaymentInfoResponse;
-import com.caremate.payment.dto.PaymentReadyRequest;
-import com.caremate.payment.dto.PaymentReadyResponse;
+import com.caremate.payment.dto.*;
+import com.caremate.payment.service.PaymentFailService;
 import com.caremate.payment.service.PaymentInfoService;
 import com.caremate.payment.service.PaymentReadyService;
 import jakarta.validation.Valid;
@@ -20,6 +19,7 @@ public class PaymentController {
 
     private final PaymentReadyService paymentReadyService;
     private final PaymentInfoService paymentInfoService;
+    private final PaymentFailService paymentFailService;
 
     /**
      * 결제 정보 조회
@@ -49,6 +49,22 @@ public class PaymentController {
             @RequestBody @Valid PaymentReadyRequest request) {
 
         PaymentReadyResponse response = paymentReadyService.ready(memberId, request);
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    /**
+     * 결제 실패 처리
+     * POST /api/customer/payments/fail
+     * - PG 결제 실패 시 호출
+     * - 상태는 REPAIR_DONE 유지 (별도 전이 없음)
+     */
+    @PostMapping("/fail")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<ApiResponse<PaymentFailResponse>> fail(
+            @AuthenticationPrincipal Long memberId,
+            @RequestBody @Valid PaymentFailRequest request) {
+
+        PaymentFailResponse response = paymentFailService.fail(memberId, request);
         return ResponseEntity.ok(ApiResponse.success(response));
     }
 }
