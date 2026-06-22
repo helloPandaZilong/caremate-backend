@@ -52,3 +52,14 @@ jwt:
 
 server:
   port: ${PORT:8080}
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+logging:
+  level:
+    com.caremate.shop: debug
+    com.caremate.order: debug
+    com.caremate.dashboard: debug
