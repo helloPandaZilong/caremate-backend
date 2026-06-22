@@ -10,19 +10,21 @@ spring:
 
   jpa:
     hibernate:
-      ddl-auto: none
+      ddl-auto: update
     show-sql: false
     properties:
       hibernate:
         format_sql: true
+      open-in-view: false
 
   data:
-    mongodb:
-      uri: ${MONGO_URI}
-      database: caremate_audit
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
+
+  mongodb:
+    uri: ${MONGO_URI}
+    database: caremate_audit
 
   servlet:
     multipart:
@@ -33,17 +35,20 @@ spring:
     job:
       enabled: false
 
+  cloud:
+    aws:
+      s3:
+        bucket: ${S3_BUCKET:caremate-dummy-bucket}
+      region:
+        static: ap-northeast-2
+      credentials:
+        access-key: ${AWS_ACCESS_KEY:dummy-access-key}
+        secret-key: ${AWS_SECRET_KEY:dummy-secret-key}
+
 jwt:
-  secret: ${JWT_SECRET}
+  secret: ${JWT_SECRET:Y2FyZW1hdGUtc3VwZXItc2VjcmV0LWtleS1mb3Itaml3dC1obWFjLXNoYTI1Ni1taW4tMzJieXRlcw==}
   access-expiration: 1800000
   refresh-expiration: 604800000
 
-cloud:
-  aws:
-    s3:
-      bucket: ${S3_BUCKET}
-    region:
-      static: ap-northeast-2
-    credentials:
-      access-key: ${AWS_ACCESS_KEY}
-      secret-key: ${AWS_SECRET_KEY}
+server:
+  port: ${PORT:8080}
