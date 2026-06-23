@@ -20,6 +20,7 @@ public class PaymentController {
     private final PaymentFailService paymentFailService;
     private final PaymentConfirmService paymentConfirmService;
     private final PaymentReceiptService paymentReceiptService;
+    private final PaymentCancelService paymentCancelService;
 
     /**
      * 결제 정보 조회
@@ -84,5 +85,20 @@ public class PaymentController {
             @PathVariable Long paymentId) {
 
         return ResponseEntity.ok(ApiResponse.success(paymentReceiptService.getReceipt(memberId, paymentId)));
+    }
+
+    /**
+     * 결제 취소·환불
+     * POST /api/customer/payments/{paymentId}/cancel
+     * - PAYMENT_COMPLETED 까지만 허용
+     * - CLAIM_REQUESTED 이후 409 INVALID_STATE_TRANSITION
+     */
+    @PostMapping("/{paymentId}/cancel")
+    @PreAuthorize("hasRole('CUSTOMER')")
+    public ResponseEntity<ApiResponse<PaymentCancelResponse>> cancel(
+            @AuthenticationPrincipal Long memberId,
+            @PathVariable Long paymentId) {
+
+        return ResponseEntity.ok(ApiResponse.success(paymentCancelService.cancel(memberId, paymentId)));
     }
 }
