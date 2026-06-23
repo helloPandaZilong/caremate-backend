@@ -1,0 +1,72 @@
+package com.caremate.notification.service;
+
+import com.caremate.notification.event.*;
+import org.springframework.stereotype.Component;
+
+import java.text.NumberFormat;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.stream.Collectors;
+
+/** NotificationType별 사용자 노출 메시지 생성. */
+@Component
+public class NotificationMessageTemplate {
+
+    private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+    private static final NumberFormat WON = NumberFormat.getNumberInstance(Locale.KOREA);
+
+    public String render(NotificationEvent event) {
+        if (event instanceof OrderReceivedEvent e) {
+            return "A/S 접수가 완료되었습니다. 접수번호 " + e.orderNo()
+                    + ", 방문예약 " + DATE_TIME.format(e.reservedVisitAt())
+                    + ", 센터 " + e.shopName();
+        }
+        if (event instanceof OrderAcceptedEvent e) {
+            return "예약이 확정되었습니다. 접수번호 " + e.orderNo()
+                    + ", 방문일시 " + DATE_TIME.format(e.reservedVisitAt())
+                    + ", 센터 " + e.shopName();
+        }
+        if (event instanceof OrderRejectedEvent e) {
+            return "A/S 접수가 반려되었습니다. 접수번호 " + e.orderNo()
+                    + ", 사유: " + safe(e.rejectedReason());
+        }
+        if (event instanceof NoShowEvent e) {
+            return "예약 시간에 방문이 확인되지 않아 노쇼 처리되었습니다. 접수번호 " + e.orderNo()
+                    + ", 예약일시 " + DATE_TIME.format(e.reservedVisitAt());
+        }
+        if (event instanceof PaymentRequestedEvent e) {
+            return "수리가 완료되었습니다. 총수리비 " + money(e.totalRepairCost()) + "원을 결제해 주세요. 접수번호 " + e.orderNo();
+        }
+        if (event instanceof PaymentCompletedEvent e) {
+            return "고객 결제가 완료되었습니다. 결제금액 " + money(e.totalPaidAmount()) + "원, 접수번호 " + e.orderNo();
+        }
+        if (event instanceof EstimatedClaimNoticeEvent e) {
+            String detail = e.claims() == null || e.claims().isEmpty()
+                    ? ""
+                    : " (" + e.claims().stream()
+                    .map(c -> c.providerName() + " " + money(c.expectedAmount()) + "원")
+                    .collect(Collectors.joining(", ")) + ")";
+            return "예상 환급액은 총 " + money(e.expectedRefundAmount()) + "원입니다." + detail;
+        }
+        if (event instanceof ClaimDispatchSuccessEvent e) {
+            return "청구 패키지가 준비되었습니다. 각 보험사 채널에서 직접 제출해 주세요. 접수번호 " + e.orderNo();
+        }
+        if (event instanceof ClaimDispatchFailedEvent e) {
+            return "청구 패키지 생성에 실패했습니다. 관리자 확인 후 재시도됩니다. 접수번호 " + e.orderNo()
+                    + ", 사유: " + safe(e.failureReason());
+        }
+        if (event instanceof BatchCompletedEvent e) {
+            return e.settlementMonth() + " 월간 매출 정산 리포트가 생성되었습니다. "
+                    + "건수 " + e.orderCount() + "건, 총액 " + money(e.totalPaymentAmount()) + "원";
+        }
+        return event.type().name();
+    }
+
+    private String money(Number value) {
+        return value == null ? "0" : WON.format(value);
+    }
+
+    private String safe(String text) {
+        return text == null || text.isBlank() ? "미기재" : text;
+    }
+}
