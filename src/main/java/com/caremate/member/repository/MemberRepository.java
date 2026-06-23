@@ -6,21 +6,18 @@ import com.caremate.member.entity.Role;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
+@Repository
 public interface MemberRepository extends JpaRepository<Member, Long> {
 
-    // email 중복 검사
-    boolean existsByEmail(String email);
-    
-    // 계정 조회
-    Optional<Member> findByEmail(String email);
+    boolean existsByEmail(String email); // // email 중복 검사
+    Optional<Member> findByEmail(String email); // // 계정 조회
 
-    // 권한 및 계정 목록 전체 조회
-    Page<Member> findByRole(Role role, Pageable pageable);
-    // 권한별 계정 검색
-    Page<Member> findByRoleAndNameContaining(Role role, String keyword, Pageable pageable);
-    // 계정 상태별 조회
-    Page<Member> findByRoleAndStatus(Role role, MemberStatus status, Pageable pageable);
+    // 관리자 -> 목록 조회
+    Page<Member> findByRole(Role role, Pageable pageable); // 권한 및 계정 목록 전체 조회
+    Page<Member> findByRoleAndNameContaining(Role role, String keyword, Pageable pageable); // 권한별 계정 검색
+    Page<Member> findByRoleAndStatus(Role role, MemberStatus status, Pageable pageable); // 계정 상태별 조회
 }
