@@ -1,0 +1,129 @@
+package com.caremate.settlement.service;
+
+import com.caremate.global.exception.BusinessException;
+import com.caremate.global.exception.ErrorCode;
+import com.caremate.settlement.dto.InsuranceSnapshotItem;
+import com.caremate.settlement.dto.SettlementResult;
+import com.caremate.settlement.entity.InsuranceClaim;
+import com.caremate.settlement.entity.SettlementEngineLog;
+import com.caremate.settlement.repository.InsuranceClaimRepository;
+import com.caremate.settlement.repository.SettlementEngineLogRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+
+/**
+ * 기능 1 — 결제 후 정산 엔진 트리거 + insurance_claims 산출 + expected_refund 반환.
+ *
+ * 정산 엔진 구현체.
+ *
+ * SettlementEngine.execute(orderId, paymentId) 를 구현.
+ * (payment)의 결제 승인 콜백 @Transactional "안에서" 호출되며,
+ * 별도 트랜잭션을 열지 않음(호출자 트랜잭션 참여) → 하나라도 실패 시 전체 롤백.
+ *
+ * 입력(실제 결제액·스냅샷)은 SettlementInputPort 로 조회하고,
+ * 환급액 계산은 SettlementCalculator 가,
+ * 결제 환급액 갱신은 PaymentRefundPort 가,
+ * 누적 한도 판정용 조회는 PolicyAccumulatorPort 가 담당.
+ * (연간 누적 "가산"은 여기서 하지 않음. — CLAIM_COMPLETED 시점에 청구 쪽에서 수행)
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SettlementEngineImpl implements SettlementEngine {
+
+    private final SettlementCalculator calculator;
+    private final InsuranceClaimRepository claimRepository;
+    private final SettlementEngineLogRepository engineLogRepository;
+    private final SettlementInputPort settlementInputPort;
+    private final PolicyAccumulatorPort policyAccumulatorPort;
+    private final PaymentRefundPort paymentRefundPort;
+
+    private final ObjectMapper objectMapper;
+
+    private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("yyyy-MM");
+
+    @Override
+    public List<InsuranceClaim> execute(Long orderId, Long paymentId) {
+
+        // (멱등 가드) 이미 산출된 보험사별 분할 청구가 있으면 중복 실행하지 않음
+        if (claimRepository.existsByPaymentId(paymentId)) {
+            log.warn("정산 중복 실행 차단: paymentId={} 이미 청구 존재", paymentId);
+            return claimRepository.findByPaymentId(paymentId);
+        }
+
+        // SettlementInputPort로 입력 조회: 결제금액(payment) + 스냅샷(order)
+        SettlementInputPort.SettlementInput input = settlementInputPort.load(orderId, paymentId);
+        int totalPaidAmount = input.totalPaidAmount();
+        String insuranceSnapshotJson = input.insuranceSnapshotJson();
+
+        // 정산 연월
+        String claimMonth = LocalDate.now().format(MONTH_FMT);
+
+        try {
+            // 1) 스냅샷 파싱 (ACTIVE 전체가 아니라 동결된 스냅샷)
+            List<InsuranceSnapshotItem> snapshot = parseSnapshot(insuranceSnapshotJson);
+
+            // 2) 계산 (통신사 우선 → 카드사 잔여 순차 체인)
+            List<SettlementResult> results = calculator.calculate(
+                    snapshot,
+                    totalPaidAmount,
+                    policyId -> {
+                        PolicyAccumulatorPort.Accumulator a = policyAccumulatorPort.getAccumulator(policyId);
+                        return new SettlementCalculator.AnnualAccumulator(a.claimCount(), a.claimedAmount());
+                    });
+
+            // 3) insurance_claims 저장 (claim_order별 N건, status=CALCULATED)
+            List<InsuranceClaim> claims = results.stream()
+                    .map(r -> InsuranceClaim.builder()
+                            .paymentId(paymentId)
+                            .memberInsurancePolicyId(r.getPolicyId())
+                            .claimOrder(r.getClaimOrder())
+                            .baseAmount(r.getBaseAmount())
+                            .expectedAmount(r.getExpectedAmount())
+                            .claimMonth(claimMonth)
+                            .build())
+                    .toList();
+            List<InsuranceClaim> saved = claimRepository.saveAll(claims);
+
+            // 4) payments.expected_refund_amount 갱신 (Σ expected_amount)
+            int totalExpected = results.stream().mapToInt(SettlementResult::getExpectedAmount).sum();
+            paymentRefundPort.updateExpectedRefund(paymentId, totalExpected);
+
+            // 5) 성공 로그
+            engineLogRepository.save(SettlementEngineLog.success(
+                    orderId, insuranceSnapshotJson, toJson(results)));
+
+            log.info("정산 완료: orderId={} 청구 {}건 예상환급합계={}", orderId, saved.size(), totalExpected);
+            return saved;
+
+        } catch (BusinessException be) {
+            throw be;
+        } catch (Exception e) {
+            log.error("정산 실패: orderId={}", orderId, e);
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "정산 엔진 실행 실패: " + e.getMessage());
+        }
+    }
+
+    private List<InsuranceSnapshotItem> parseSnapshot(String json) {
+        try {
+            return objectMapper.readValue(json, new TypeReference<List<InsuranceSnapshotItem>>() {});
+        } catch (Exception e) {
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "insurance_snapshot 파싱 실패");
+        }
+    }
+
+    private String toJson(Object o) {
+        try {
+            return objectMapper.writeValueAsString(o);
+        } catch (Exception e) {
+            return "{\"serializeError\":\"" + e.getMessage() + "\"}";
+        }
+    }
+}
