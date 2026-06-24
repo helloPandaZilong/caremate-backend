@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
  *
  * SettlementInputPort 구현체.
  *
- * total_paid_amount: payment 도메인(6번) PaymentRepository 로 조회
- * insurance_snapshot: order 도메인(2번) RepairOrderRepository 로 조회
+ * total_paid_amount: PaymentRepository 로 조회
+ * insurance_snapshot: RepairOrderRepository 로 조회
  *
  */
 @Component
