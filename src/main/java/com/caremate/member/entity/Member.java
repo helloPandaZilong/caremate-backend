@@ -88,6 +88,18 @@ public class Member {
                 .build();
     }
 
+    // 관리자 계정 생성 — DataInitializer에서 서버 시작 시 초기 관리자 생성에 사용
+    public static Member createAdmin(String email, String password, String name, String phoneNumber) {
+        return Member.builder()
+                .email(email)
+                .password(password)
+                .name(name)
+                .phoneNumber(phoneNumber)
+                .role(Role.ADMIN)
+                .status(MemberStatus.ACTIVE)
+                .build();
+    }
+
     public void approve() {
         this.status = MemberStatus.ACTIVE;
     }

@@ -6,6 +6,7 @@ import com.caremate.member.entity.Member;
 import com.caremate.member.entity.MemberStatus;
 import com.caremate.member.entity.Role;
 import com.caremate.member.repository.MemberRepository;
+import com.caremate.notification.event.ShopApprovedNotificationEvent;
 import com.caremate.shop.support.ShopApproval;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,11 +34,12 @@ public class AdminShopReviewService {
         if (member.getStatus() != MemberStatus.INACTIVE) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION, "승인 대기 상태가 아닙니다.");
         }
-        member.approve();                       // members.status = ACTIVE (더티체킹)
+        member.approve();                              // members.status = ACTIVE (더티체킹)
         shopApprovalPort.activateShop(shopMemberId);   // repair_shops.status = ACTIVE
 
-        // 커밋 후 알림 발송(3번 NotificationService가 AFTER_COMMIT 구독) — 5장 이벤트 참고
-        eventPublisher.publishEvent(new ShopApprovedEvent(shopMemberId, adminId));
+        // ShopApprovedNotificationEvent는 NotificationEvent를 구현하므로
+        // NotificationEventListener가 AFTER_COMMIT 시점에 수신하여 알림을 저장·발송합니다.
+        eventPublisher.publishEvent(new ShopApprovedNotificationEvent(shopMemberId));
     }
 
     /** 반려: 본 MVP는 계정을 BLOCKED로 처리(재가입 정책은 운영 합의) */
@@ -59,5 +61,5 @@ public class AdminShopReviewService {
         return member;
     }
 
-    public record ShopApprovedEvent(Long shopMemberId, Long adminId) {}
+    // ShopApprovedEvent 내부 record는 ShopApprovedNotificationEvent로 교체되어 삭제됨
 }
