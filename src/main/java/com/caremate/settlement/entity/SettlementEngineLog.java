@@ -9,11 +9,11 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 기능 1 — 결제 후 정산 엔진 트리거 + insurance_claims 산출 + expected_refund 반환.
+ * 기능 A(결제 후 정산 엔진 - 성공/실패 일지 기록)
  *
- * settlement_engine_logs — 정산 엔진 실행 로그.
+ * 정산 엔진 실행 로그.
  *
- * PAYMENT_COMPLETED 전이 시 1회 트리거되어 입력/산출 스냅샷을 기록한다.
+ * PAYMENT_COMPLETED 전이 시 1회 트리거되어 입력/산출 스냅샷을 기록.
  * 재실행 시 새 레코드를 추가하고 기존 산출값은 운영자 재산출로만 갱신(append-only 성격).
  */
 @Entity

@@ -10,15 +10,13 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
+ * 기능 A(결제 후 정산 엔진 - 입력 조회(결제금액 + 스냅샷))
+ *
  * SettlementInputPort 구현체.
  *
- * <p>- total_paid_amount: payment 도메인(6번) PaymentRepository 로 조회
- * <p>- insurance_snapshot: order 도메인(2번) RepairOrderRepository 로 조회
+ * total_paid_amount: payment 도메인(6번) PaymentRepository 로 조회
+ * insurance_snapshot: order 도메인(2번) RepairOrderRepository 로 조회
  *
- * <p>주의: RepairOrderRepository 는 order 도메인(2번/4번)에 존재해야 한다. 표준 JpaRepository 가정.
- * 만약 그쪽에 findById 가 되는 리포지토리가 이미 있으면 그걸 주입하면 되고,
- * 클래스명이 다르면 import 만 맞추면 된다. 없다면 order 담당에게 요청하거나
- * settlement 패키지에 읽기 전용 리포지토리를 둔다.</p>
  */
 @Component
 @RequiredArgsConstructor

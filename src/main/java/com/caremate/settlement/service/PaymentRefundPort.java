@@ -1,12 +1,10 @@
 package com.caremate.settlement.service;
 
 /**
- * 기능 1 — 결제 후 정산 엔진 트리거 + insurance_claims 산출 + expected_refund 반환.
+ * 기능 A(결제 후 정산 엔진 - payment 환급액 갱신)
  *
  * payments.expected_refund_amount 갱신 포트.
  *
- * payments 는 payment 도메인 소유.
- * 정산 도메인이 직접 PaymentRepository 를 의존하지 않도록 포트로 분리.
  * 구현체는 PaymentRefundAdapter 가 제공.
  */
 public interface PaymentRefundPort {
