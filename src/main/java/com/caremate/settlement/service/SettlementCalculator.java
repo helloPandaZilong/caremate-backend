@@ -147,7 +147,6 @@ public class SettlementCalculator {
 
     /**
      * 보험별 현재 연간 누적값 조회 함수형 인터페이스
-     *
      * 이 보험이 올해 이미 얼마나 썼는지 물어봄 (한도 넘었는지 확인하려고)
      */
     public interface AnnualAccumulatorLookup {
