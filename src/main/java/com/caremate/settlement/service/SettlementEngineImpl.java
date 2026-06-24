@@ -9,7 +9,6 @@ import com.caremate.settlement.entity.InsuranceClaim;
 import com.caremate.settlement.entity.SettlementEngineLog;
 import com.caremate.settlement.repository.InsuranceClaimRepository;
 import com.caremate.settlement.repository.SettlementEngineLogRepository;
-import com.caremate.settlement.service.port.PaymentRefundPort;
 import com.caremate.settlement.service.port.PolicyAccumulatorPort;
 import com.caremate.settlement.service.port.SettlementInputPort;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -27,7 +26,7 @@ import java.util.List;
  *
  * 정산 엔진 구현체.
  *
- * 입력 조회 → 환급액 계산 , 올해 누적 조회 → insurance_claims 저장 → 환급액 갱신 → 엔진 로그 기록
+ * 입력 조회 → 환급액 계산 , 올해 누적 조회 → insurance_claims 저장 → 예상 환급액 합계 계산 -> 엔진 로그 기록
  *
  * SettlementEngine.execute(orderId, paymentId) 를 구현.
  * (payment)의 결제 승인 콜백 @Transactional "안에서" 호출되며,
@@ -37,9 +36,8 @@ import java.util.List;
  * SettlementInputPort: 입력(결제금액·스냅샷) 조회. (SettlementInput)
  *
  * SettlementCalculator: 환급액 계산.
- * PolicyAccumulatorPort: 누적 한도 판정용 조회. (PolicyAccumulator)
  *
- * PaymentRefundPort: 결제 환급액 갱신. (PaymentRefundAdapter)
+ * PolicyAccumulatorPort: 누적 한도 판정용 조회. (PolicyAccumulator)
  *
  * (연간 누적 "가산"은 여기서 하지 않음. — CLAIM_COMPLETED 시점에 청구 쪽에서 수행)
  */
@@ -51,7 +49,6 @@ public class SettlementEngineImpl implements SettlementEngine {
     private final SettlementInputPort settlementInputPort;
     private final SettlementCalculator calculator;
     private final PolicyAccumulatorPort policyAccumulatorPort;
-    private final PaymentRefundPort paymentRefundPort;
 
     private final InsuranceClaimRepository claimRepository;
     private final SettlementEngineLogRepository engineLogRepository;
@@ -104,9 +101,10 @@ public class SettlementEngineImpl implements SettlementEngine {
                     .toList();
             List<InsuranceClaim> saved = claimRepository.saveAll(claims);
 
-            // 4) payments.expected_refund_amount 갱신 (Σ expected_amount)
+            // 4) 예상 환급액 합계 계산 (Σ expected_amount)
+            //    payments.expected_refund_amount 갱신은 (결제 confirm)이 담당.
+            //    엔진은 SettlementResult로 합계를 반환만 함.
             int totalExpected = results.stream().mapToInt(CalculationResult::getExpectedAmount).sum();
-            paymentRefundPort.updateExpectedRefund(paymentId, totalExpected);
 
             // 5) 성공 로그
             engineLogRepository.save(SettlementEngineLog.success(
