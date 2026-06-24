@@ -357,23 +357,11 @@ VALUES
  'KAKAO', 'KB국민카드 챗봇', 'KB국민카드 전용 월 990원', NOW());
  
  -- ============================================================
- -- 회원정보 (members) 샘플 삽입
- -- 1. CUSTOMER (일반 고객) + ACTIVE (활성화)
-INSERT INTO members (id, email, password, name, phone, role, status, created_at, updated_at)
-VALUES (3, 'customer@caremate.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31Sg', '김고객', '010-1111-2222', 'CUSTOMER', 'ACTIVE', NOW(), NOW());
 
--- 2. REPAIR_SHOP (수리점) + INACTIVE (승인 대기 상태) ★ 아까 curl 테스트 대상 (ID: 10)
-INSERT INTO members (id, email, password, name, phone, role, status, created_at, updated_at)
-VALUES (4, 'shop_pending@caremate.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31Sg', '박대기', '010-3333-4444', 'REPAIR_SHOP', 'INACTIVE', NOW(), NOW());
+-- =========================================================
 
--- 3. REPAIR_SHOP (수리점) + ACTIVE (이미 승인된 수리점)
-INSERT INTO members (id, email, password, name, phone, role, status, created_at, updated_at)
-VALUES (5, 'shop_active@caremate.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31Sg', '이수리', '010-5555-6666', 'REPAIR_SHOP', 'ACTIVE', NOW(), NOW());
 
--- 4. ADMIN (관리자) + ACTIVE (활성화)
-INSERT INTO members (id, email, password, name, phone, role, status, created_at, updated_at)
-VALUES (6, 'admin@caremate.com', '$2a$10$EixZaYVK1fsbw1ZfbX3OXePaWxn96p36WQoeG6Lruj3vjPGga31Sg', '최관리', '010-7777-8888', 'ADMIN', 'ACTIVE', NOW(), NOW());
-
+use caremate;
 select *
 from members;
 

@@ -4,7 +4,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-@Component // 👈 스프링이 이 가짜 객체를 인식하도록 빈으로 등록!
+// @Component 제거 — JpaShopApprovalAdapter로 교체되었습니다. 테스트 필요 시 @Primary로 다시 활성화하세요.
 public class MockShopApprovalAdapter implements ShopApproval {
 
     @Override
