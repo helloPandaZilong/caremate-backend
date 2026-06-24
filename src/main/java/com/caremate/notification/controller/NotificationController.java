@@ -44,19 +44,19 @@ public class NotificationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
         Long memberId = currentMemberProvider.currentMemberId();
-        return ResponseEntity.ok(ApiResponse.ok(notificationService.getNotifications(memberId, page, size)));
+        return ResponseEntity.ok(ApiResponse.success(notificationService.getNotifications(memberId, page, size)));
     }
 
     @GetMapping("/unread-count")
     public ResponseEntity<ApiResponse<UnreadCountResponse>> getUnreadCount() {
         Long memberId = currentMemberProvider.currentMemberId();
-        return ResponseEntity.ok(ApiResponse.ok(new UnreadCountResponse(notificationService.getUnreadCount(memberId))));
+        return ResponseEntity.ok(ApiResponse.success(new UnreadCountResponse(notificationService.getUnreadCount(memberId))));
     }
 
     @PatchMapping("/{id}/read")
     public ResponseEntity<ApiResponse<NotificationReadResponse>> markRead(@PathVariable Long id) {
         Long memberId = currentMemberProvider.currentMemberId();
-        return ResponseEntity.ok(ApiResponse.ok(notificationService.markRead(memberId, id)));
+        return ResponseEntity.ok(ApiResponse.success(notificationService.markRead(memberId, id)));
     }
 
     private Long parseLastEventId(String value) {

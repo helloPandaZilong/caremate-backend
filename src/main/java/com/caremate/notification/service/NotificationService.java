@@ -8,6 +8,7 @@ import com.caremate.notification.event.NotificationEvent;
 import com.caremate.notification.repository.NotificationRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -67,9 +68,14 @@ public class NotificationService {
     @Transactional(readOnly = true)
     public PageResponse<NotificationResponse> getNotifications(Long memberId, int page, int size) {
         Pageable pageable = PageRequest.of(normalizePage(page), normalizeSize(size), Sort.by(Sort.Direction.DESC, "createdAt"));
-        return PageResponse.of(notificationRepository.findByMemberIdOrderByCreatedAtDesc(memberId, pageable),
-                NotificationResponse::from);
+        Page<NotificationResponse> responsePage =
+                notificationRepository.findByMemberIdOrderByCreatedAtDesc(memberId, pageable)
+                        .map(NotificationResponse::from);
+
+        return PageResponse.of(responsePage);
+
     }
+
 
     @Transactional
     public NotificationReadResponse markRead(Long memberId, Long notificationId) {
