@@ -1,9 +1,10 @@
-package com.caremate.settlement.service;
+package com.caremate.settlement.service.adapter;
 
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.insurance.entity.MemberInsurancePolicy;
 import com.caremate.insurance.repository.MemberInsurancePolicyRepository;
+import com.caremate.settlement.service.port.PolicyAccumulatorPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

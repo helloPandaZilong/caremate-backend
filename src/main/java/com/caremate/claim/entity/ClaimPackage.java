@@ -9,11 +9,13 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
+ * 기능 B(결제 후 조회 - 보험 청구용 제출 패키지 조회/다운로드)
+ *
  * claim_packages — 보험사 제출용 패키지 산출물
  *
  * 패키지 = 정형 리포트(repair_reports) + PG 영수증(payments.pg_receipt_url) 을 묶은 산출물.
  * 주문당 1개만 생성한다(repair_order_id UNIQUE → 멱등성/중복 생성 차단).
- * 보험사별 제출은 각 insurance_products.claim_channel_value 링크로 안내한다(여기 저장하지 않음).</p>
+ * 보험사별 제출은 각 insurance_products.claim_channel_value 링크로 안내한다(여기 저장하지 않음).
  */
 @Entity
 @Table(

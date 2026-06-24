@@ -13,9 +13,8 @@ import com.caremate.payment.dto.PaymentConfirmResponse;
 import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
 import com.caremate.repair.repository.RepairReportRepository;
-import com.caremate.settlement.engine.SettlementEngine;
-import com.caremate.settlement.engine.SettlementEngineException;
-import com.caremate.settlement.engine.SettlementResult;
+import com.caremate.settlement.dto.SettlementResult;
+import com.caremate.settlement.service.SettlementEngine;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -113,11 +112,11 @@ public class PaymentConfirmService {
                 .build());
 
         // 7. SettlementEngine 호출 → insurance_claims 저장 (5번 담당)
-        //    실패 시 SettlementEngineException → 전체 롤백
+        //    실패 시 BusinessException → 전체 롤백
         SettlementResult result;
         try {
-            result = settlementEngine.execute(orderId);
-        } catch (SettlementEngineException e) {
+            result = settlementEngine.execute(orderId, payment.getId());
+        } catch (BusinessException e) {
             log.error("[정산 엔진 실패] orderId={}, message={}", orderId, e.getMessage());
             throw e; // 전체 롤백
         }

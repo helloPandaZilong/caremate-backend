@@ -1,4 +1,4 @@
-package com.caremate.settlement.service;
+package com.caremate.settlement.service.adapter;
 
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
@@ -6,6 +6,7 @@ import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.repository.RepairOrderRepository;
 import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
+import com.caremate.settlement.service.port.SettlementInputPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -14,8 +15,8 @@ import org.springframework.stereotype.Component;
  *
  * SettlementInputPort 구현체.
  *
- * total_paid_amount: PaymentRepository 로 조회
- * insurance_snapshot: RepairOrderRepository 로 조회
+ * total_paid_amount: PaymentRepository 로 조회.
+ * insurance_snapshot: RepairOrderRepository 로 조회.
  *
  */
 @Component

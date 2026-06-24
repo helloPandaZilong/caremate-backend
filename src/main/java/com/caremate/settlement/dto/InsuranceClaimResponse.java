@@ -5,9 +5,8 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * 기능 2 — 예상 보험금 내역 조회.
+ * 기능 B(결제 후 조회 - 예상 보험금 내역 응답)
  *
- * 예상 보험금 내역 응답.
  * GET /api/customer/repair-orders/{orderId}/insurance-claims,
  * GET /api/customer/insurance-claims 에서 사용.
  *
