@@ -20,5 +20,4 @@ public enum NotificationType {
 
     // 월말 배치
     BATCH_COMPLETED,
-    BATCH_FAILED
 }

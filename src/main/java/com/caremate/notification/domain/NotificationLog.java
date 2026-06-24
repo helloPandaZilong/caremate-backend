@@ -9,7 +9,7 @@ import org.springframework.data.mongodb.core.mapping.Field;
 
 import java.time.LocalDateTime;
 
-/** notification_logs — 발송 시도/성공/실패/재시도 이력 */
+/** notification_logs MongoDB 컬렉션 — MD 9.1, 11.8. */
 @Document(collection = "notification_logs")
 @Getter
 public class NotificationLog {
@@ -25,17 +25,20 @@ public class NotificationLog {
     @Field("member_id")
     private Long memberId;
 
+    @Field("repair_order_id")
+    private Long repairOrderId;
+
     @Field("type")
     private String type;
 
     @Field("channel")
-    private Channel channel;   // SSE (현재) / SMS (확장)
+    private Channel channel;
 
     @Field("status")
     private Status status;
 
     @Field("attempt")
-    private int attempt;       // 1..MAX_ATTEMPTS
+    private int attempt;
 
     @Field("error_message")
     private String errorMessage;
@@ -44,10 +47,17 @@ public class NotificationLog {
     private LocalDateTime loggedAt;
 
     @Builder
-    public NotificationLog(Long notificationId, Long memberId, String type,
-                           Channel channel, Status status, int attempt, String errorMessage) {
+    private NotificationLog(Long notificationId,
+                            Long memberId,
+                            Long repairOrderId,
+                            String type,
+                            Channel channel,
+                            Status status,
+                            int attempt,
+                            String errorMessage) {
         this.notificationId = notificationId;
         this.memberId = memberId;
+        this.repairOrderId = repairOrderId;
         this.type = type;
         this.channel = channel;
         this.status = status;
