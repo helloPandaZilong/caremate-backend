@@ -28,32 +28,46 @@ public class InsuranceClaim {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** FK(payments.id) — 부모 결제 */
+    /**
+     * FK(payments.id) — 부모 결제
+     */
     @Column(name = "payment_id", nullable = false)
     private Long paymentId;
 
-    /** FK(member_insurance_policies.id) — 보험 계약(누적 가산 대상) */
+    /**
+     * FK(member_insurance_policies.id) — 보험 계약(누적 가산 대상)
+     */
     @Column(name = "member_insurance_policy_id", nullable = false)
     private Long memberInsurancePolicyId;
 
-    /** 1=통신사, 2=카드사 (우선순위대로 채번) */
+    /**
+     * 1=통신사, 2=카드사 (우선순위대로 채번)
+     */
     @Column(name = "claim_order", nullable = false)
     private int claimOrder;
 
-    /** 산식 입력 기준 금액 */
+    /**
+     * 산식 입력 기준 금액
+     */
     @Column(name = "base_amount", nullable = false)
     private int baseAmount;
 
-    /** 예상 환급액(안내 확정값) */
+    /**
+     * 예상 환급액(안내 확정값)
+     */
     @Column(name = "expected_amount", nullable = false)
     private int expectedAmount;
 
-    /** CALCULATED / PACKAGE_READY / SETTLED */
+    /**
+     * CALCULATED / PACKAGE_READY / SETTLED
+     */
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private ClaimStatus status;
 
-    /** 정산 연월 (예: 2026-06) */
+    /**
+     * 정산 연월 (예: 2026-06)
+     */
     @Column(name = "claim_month", nullable = false, length = 7)
     private String claimMonth;
 

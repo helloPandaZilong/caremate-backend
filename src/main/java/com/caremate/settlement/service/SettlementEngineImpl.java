@@ -19,18 +19,24 @@ import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 /**
- * 기능 1 — 결제 후 정산 엔진 트리거 + insurance_claims 산출 + expected_refund 반환.
+ * 기능 A(결제 후 정산 엔진)
  *
  * 정산 엔진 구현체.
+ *
+ * 입력 조회 → 환급액 계산 , 올해 누적 조회 → insurance_claims 저장 → 환급액 갱신 → 엔진 로그 기록
  *
  * SettlementEngine.execute(orderId, paymentId) 를 구현.
  * (payment)의 결제 승인 콜백 @Transactional "안에서" 호출되며,
  * 별도 트랜잭션을 열지 않음(호출자 트랜잭션 참여) → 하나라도 실패 시 전체 롤백.
  *
- * 입력(실제 결제액·스냅샷)은 SettlementInputPort 로 조회하고,
- * 환급액 계산은 SettlementCalculator 가,
- * 결제 환급액 갱신은 PaymentRefundPort 가,
- * 누적 한도 판정용 조회는 PolicyAccumulatorPort 가 담당.
+ *
+ * SettlementInputPort: 입력(결제금액·스냅샷) 조회. (SettlementInput)
+ *
+ * SettlementCalculator: 환급액 계산.
+ * PolicyAccumulatorPort: 누적 한도 판정용 조회. (PolicyAccumulator)
+ *
+ * PaymentRefundPort: 결제 환급액 갱신. (PaymentRefundAdapter)
+ *
  * (연간 누적 "가산"은 여기서 하지 않음. — CLAIM_COMPLETED 시점에 청구 쪽에서 수행)
  */
 @Slf4j
@@ -38,12 +44,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SettlementEngineImpl implements SettlementEngine {
 
-    private final SettlementCalculator calculator;
-    private final InsuranceClaimRepository claimRepository;
-    private final SettlementEngineLogRepository engineLogRepository;
     private final SettlementInputPort settlementInputPort;
+    private final SettlementCalculator calculator;
     private final PolicyAccumulatorPort policyAccumulatorPort;
     private final PaymentRefundPort paymentRefundPort;
+
+    private final InsuranceClaimRepository claimRepository;
+    private final SettlementEngineLogRepository engineLogRepository;
 
     private final ObjectMapper objectMapper;
 
@@ -58,7 +65,7 @@ public class SettlementEngineImpl implements SettlementEngine {
             return claimRepository.findByPaymentId(paymentId);
         }
 
-        // SettlementInputPort로 입력 조회: 결제금액(payment) + 스냅샷(order)
+        // 입력 조회: 결제금액(payment) + 스냅샷(order)
         SettlementInputPort.SettlementInput input = settlementInputPort.load(orderId, paymentId);
         int totalPaidAmount = input.totalPaidAmount();
         String insuranceSnapshotJson = input.insuranceSnapshotJson();

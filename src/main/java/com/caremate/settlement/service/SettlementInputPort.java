@@ -1,7 +1,7 @@
 package com.caremate.settlement.service;
 
 /**
- * 기능 1 — 결제 후 정산 엔진 트리거 + insurance_claims 산출 + expected_refund 반환.
+ * 기능 A(결제 후 정산 엔진 - 입력 조회(결제금액 + 스냅샷))
  *
  * 정산 엔진이 입력 데이터(결제금액 + 스냅샷)를 조회하는 포트.
  *
@@ -10,7 +10,7 @@ package com.caremate.settlement.service;
  *
  * - total_paid_amount 는 payment 도메인(6번) 소유 → PaymentRepository 로 조회
  * - insurance_snapshot 은 order 도메인(2번) 소유 → RepairOrderRepository 로 조회
- * 두 도메인에 직접 의존하지 않도록 포트로 묶었음. 구현체는 SettlementInputAdapter.
+ * 구현체는 SettlementInputAdapter.
  */
 public interface SettlementInputPort {
 

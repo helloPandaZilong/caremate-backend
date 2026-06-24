@@ -11,10 +11,11 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * 보험환금액 계산기
- * 이 계산기는 데이터베이스(DB)를 건드리지 않음.
+ * 기능 A(결제 후 정산 엔진 - 결제 금액으로 환급액 계산)
+ * 추가기능(결제 전 확정 수리비로 환급액 계산)
  *
- * 주문별 계산된 환금액의 DB저장은 SettlementEngineImpl 담당.
+ * 보험환급액 계산기
+ * 이 계산기는 데이터베이스(DB)를 건드리지 않음.
  *
  * 입력(보험 스냅샷 목록 + 환급 계산의 기준 금액 (결제 전이면 확정 수리비, 결제 후면 결제 금액) + 보험별 연간 누적값)만 받아 결과 목록을 돌려줌.
  *
@@ -27,7 +28,7 @@ public class SettlementCalculator {
      *
      * @param snapshot          고객이 가입한 보험들의 약관 목록 (접수할 때 동결된 보험 목록) (repair_orders.insurance_snapshot)
      * @param baseAmount        환급 계산의 기준 금액 (결제 전이면 확정 수리비, 결제 후면 결제 금액)
-     * @param accumulatorLookup 보험별 현재 연간 누적값 조회 (policyId → 누적 상태), "이 보험 올해 얼마나 썼어?"
+     * @param accumulatorLookup 보험별 현재 연간 누적값 조회 (policyId → 누적 상태), "이 보험 올해 얼마나 썼는가?"
      * @return claimOrder 순으로 정렬된 계산 결과 목록, 보험별 계산 결과 목록 (통신사 결과, 카드사 결과 ...)
      */
     public List<SettlementResult> calculate(List<InsuranceSnapshotItem> snapshot,

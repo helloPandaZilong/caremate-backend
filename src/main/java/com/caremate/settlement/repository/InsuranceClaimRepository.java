@@ -10,7 +10,7 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 /**
- * 임시 Repository — 5번 담당자의 실제 Repository 공유 시 교체
+ * 기능 A(결제 후 정산 엔진 - 환급액 계산 후 저장)
  */
 public interface InsuranceClaimRepository extends JpaRepository<InsuranceClaim, Long> {
 

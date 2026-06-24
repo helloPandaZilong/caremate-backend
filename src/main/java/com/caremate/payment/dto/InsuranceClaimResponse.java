@@ -15,7 +15,7 @@ public class InsuranceClaimResponse {
     private int claimOrder;          // 1=통신사, 2=카드사
     private int baseAmount;          // 산식 입력 기준 금액
     private int expectedAmount;      // 예상 환급액
-    private String status;           // CALCULATED / PACKAGE_READY / SETTLED / VOID
+    private InsuranceClaim.ClaimStatus status;           // CALCULATED / PACKAGE_READY / SETTLED / VOID
     private String claimMonth;       // 정산 연월 (예: 2026-06)
     private LocalDateTime createdAt;
 
