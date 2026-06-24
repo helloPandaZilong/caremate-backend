@@ -51,6 +51,13 @@ public class Notification {
         this.createdAt = LocalDateTime.now();
     }
 
+    public static Notification create(Long memberId,
+                                      Long repairOrderId,
+                                      NotificationType type,
+                                      String message) {
+        return new Notification(memberId, repairOrderId, type, message);
+    }
+
     public void markRead() {
         this.read = true;
     }
