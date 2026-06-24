@@ -28,7 +28,7 @@ public class NotificationMessageTemplate {
         }
         if (event instanceof OrderRejectedEvent e) {
             return "A/S 접수가 반려되었습니다. 접수번호 " + e.orderNo()
-                    + ", 사유: " + safe(e.rejectedReason());
+                    + ", 사유: " + safe(e.reason());
         }
         if (event instanceof NoShowEvent e) {
             return "예약 시간에 방문이 확인되지 않아 노쇼 처리되었습니다. 접수번호 " + e.orderNo()

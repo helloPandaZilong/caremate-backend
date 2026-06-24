@@ -19,7 +19,7 @@ public class NotificationService {
 
     private final NotificationRepository notificationRepository;
     private final NotificationMessageTemplate messageTemplate;
-    private final SseEmitterService sseEgit stash -umitterService;
+    private final SseEmitterService sseEmitterService;
     private final NotificationLogService notificationLogService;
     private final AdminAlertService adminAlertService;
 

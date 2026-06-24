@@ -32,7 +32,7 @@ public class NotificationLogService {
         notificationLogRepository.save(NotificationLog.builder()
                 .notificationId(notification.getId())
                 .memberId(notification.getMemberId())
-                .repairOrderId(notification.getRepairOrderId())
+//                .repairOrderId(notification.getRepairOrderId())
                 .type(notification.getType().name())
                 .channel(NotificationLog.Channel.SSE)
                 .status(status)
