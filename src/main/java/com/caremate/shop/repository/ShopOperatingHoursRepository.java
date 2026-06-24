@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface ShopOperatingHoursRepository extends JpaRepository<ShopOperatingHours, Long> {
     List<ShopOperatingHours> findAllByRepairShopIdOrderByDayOfWeekAsc(Long repairShopId);
     Optional<ShopOperatingHours> findByRepairShopIdAndDayOfWeek(Long repairShopId, Integer dayOfWeek);
+    void deleteByRepairShopId(Long repairShopId);
 }

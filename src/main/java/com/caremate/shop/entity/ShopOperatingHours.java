@@ -2,6 +2,7 @@ package com.caremate.shop.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -32,4 +33,14 @@ public class ShopOperatingHours {
 
     @Column(name = "is_closed", nullable = false)
     private Boolean isClosed;
+
+    @Builder
+    private ShopOperatingHours(Long repairShopId, Integer dayOfWeek,
+                                LocalTime openTime, LocalTime closeTime, Boolean isClosed) {
+        this.repairShopId = repairShopId;
+        this.dayOfWeek = dayOfWeek;
+        this.openTime = openTime;
+        this.closeTime = closeTime;
+        this.isClosed = isClosed;
+    }
 }

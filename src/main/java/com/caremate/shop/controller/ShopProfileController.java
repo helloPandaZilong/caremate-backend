@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 /**
  * GET·PUT /api/shop/profile, /api/shop/operating-hours (API정의서 6장)
  */
@@ -33,12 +35,12 @@ public class ShopProfileController {
     }
 
     @GetMapping("/operating-hours")
-    public ApiResponse<OperatingHoursResponse> getOperatingHours() {
+    public ApiResponse<List<OperatingHoursResponse>> getOperatingHours() {
         return ApiResponse.success(shopProfileService.getOperatingHours());
     }
 
     @PutMapping("/operating-hours")
-    public ApiResponse<OperatingHoursResponse> updateOperatingHours(
+    public ApiResponse<List<OperatingHoursResponse>> updateOperatingHours(
             @Valid @RequestBody OperatingHoursUpdateRequest request) {
         return ApiResponse.success(shopProfileService.updateOperatingHours(request));
     }

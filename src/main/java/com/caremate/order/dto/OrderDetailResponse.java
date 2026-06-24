@@ -1,7 +1,5 @@
 package com.caremate.order.dto;
 
-import com.caremate.order.entity.OrderStatus;
-
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -12,7 +10,7 @@ public record OrderDetailResponse(
         String customerName,
         String damageDescription,
         LocalDateTime reservedVisitAt,
-        OrderStatus status,
+        String status,
         String rejectedReason,
         List<String> beforeRepairImageUrls,
         List<String> afterRepairImageUrls,

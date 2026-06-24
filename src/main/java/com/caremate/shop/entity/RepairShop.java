@@ -54,4 +54,14 @@ public class RepairShop {
     public boolean isActive() {
         return STATUS_ACTIVE.equals(status);
     }
+
+    public void updateProfile(String shopName, String address, BigDecimal latitude,
+                               BigDecimal longitude, String phone) {
+        this.shopName = shopName;
+        this.address = address;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.phone = phone;
+        this.updatedAt = LocalDateTime.now();
+    }
 }
