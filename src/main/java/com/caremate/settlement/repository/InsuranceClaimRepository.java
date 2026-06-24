@@ -25,6 +25,6 @@ public interface InsuranceClaimRepository extends JpaRepository<InsuranceClaim, 
            "ORDER BY ic.createdAt DESC")
     Page<InsuranceClaim> findByMemberId(@Param("memberId") Long memberId, Pageable pageable);
 
-    /** 멱등 가드용: 이미 산출된 청구가 있는지 */
+    // 멱등 가드용: 이미 산출된 청구가 있는지
     boolean existsByPaymentId(Long paymentId);
 }

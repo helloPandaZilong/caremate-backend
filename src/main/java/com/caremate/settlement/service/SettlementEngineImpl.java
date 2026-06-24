@@ -2,12 +2,16 @@ package com.caremate.settlement.service;
 
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
+import com.caremate.settlement.dto.CalculationResult;
 import com.caremate.settlement.dto.InsuranceSnapshotItem;
 import com.caremate.settlement.dto.SettlementResult;
 import com.caremate.settlement.entity.InsuranceClaim;
 import com.caremate.settlement.entity.SettlementEngineLog;
 import com.caremate.settlement.repository.InsuranceClaimRepository;
 import com.caremate.settlement.repository.SettlementEngineLogRepository;
+import com.caremate.settlement.service.port.PaymentRefundPort;
+import com.caremate.settlement.service.port.PolicyAccumulatorPort;
+import com.caremate.settlement.service.port.SettlementInputPort;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -57,12 +61,13 @@ public class SettlementEngineImpl implements SettlementEngine {
     private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("yyyy-MM");
 
     @Override
-    public List<InsuranceClaim> execute(Long orderId, Long paymentId) {
+    public SettlementResult execute(Long orderId, Long paymentId) {
 
-        // (멱등 가드) 이미 산출된 보험사별 분할 청구가 있으면 중복 실행하지 않음
+        // 0. 멱등 가드 - 이미 산출된 청구가 있으면 중복 실행하지 않고 기존 결과를 SettlementResult로 반환
         if (claimRepository.existsByPaymentId(paymentId)) {
             log.warn("정산 중복 실행 차단: paymentId={} 이미 청구 존재", paymentId);
-            return claimRepository.findByPaymentId(paymentId);
+            List<InsuranceClaim> existing = claimRepository.findByPaymentId(paymentId);
+            return toSettlementResult(existing);
         }
 
         // 입력 조회: 결제금액(payment) + 스냅샷(order)
@@ -78,7 +83,7 @@ public class SettlementEngineImpl implements SettlementEngine {
             List<InsuranceSnapshotItem> snapshot = parseSnapshot(insuranceSnapshotJson);
 
             // 2) 계산 (통신사 우선 → 카드사 잔여 순차 체인)
-            List<SettlementResult> results = calculator.calculate(
+            List<CalculationResult> results = calculator.calculate(
                     snapshot,
                     totalPaidAmount,
                     policyId -> {
@@ -100,7 +105,7 @@ public class SettlementEngineImpl implements SettlementEngine {
             List<InsuranceClaim> saved = claimRepository.saveAll(claims);
 
             // 4) payments.expected_refund_amount 갱신 (Σ expected_amount)
-            int totalExpected = results.stream().mapToInt(SettlementResult::getExpectedAmount).sum();
+            int totalExpected = results.stream().mapToInt(CalculationResult::getExpectedAmount).sum();
             paymentRefundPort.updateExpectedRefund(paymentId, totalExpected);
 
             // 5) 성공 로그
@@ -108,7 +113,9 @@ public class SettlementEngineImpl implements SettlementEngine {
                     orderId, insuranceSnapshotJson, toJson(results)));
 
             log.info("정산 완료: orderId={} 청구 {}건 예상환급합계={}", orderId, saved.size(), totalExpected);
-            return saved;
+
+            // 6) 반환용 SettlementResult 조립
+            return toSettlementResult(saved);
 
         } catch (BusinessException be) {
             throw be;
@@ -116,6 +123,24 @@ public class SettlementEngineImpl implements SettlementEngine {
             log.error("정산 실패: orderId={}", orderId, e);
             throw new BusinessException(ErrorCode.INTERNAL_ERROR, "정산 엔진 실행 실패: " + e.getMessage());
         }
+    }
+
+    // 저장된 InsuranceClaim 목록을 반환용 SettlementResult 로 변환
+    private SettlementResult toSettlementResult(List<InsuranceClaim> claims) {
+        List<SettlementResult.ClaimResult> claimResults = claims.stream()
+                .map(c -> SettlementResult.ClaimResult.builder()
+                        .claimId(c.getId())
+                        .claimOrder(c.getClaimOrder())
+                        .expectedAmount(c.getExpectedAmount())
+                        .status(c.getStatus().name())
+                        .build())
+                .toList();
+        int total = claims.stream().mapToInt(InsuranceClaim::getExpectedAmount).sum();
+        return SettlementResult.builder()
+                .claimResults(claimResults)
+                .totalExpectedRefundAmount(total)
+                .success(true)
+                .build();
     }
 
     private List<InsuranceSnapshotItem> parseSnapshot(String json) {

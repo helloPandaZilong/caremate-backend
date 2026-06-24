@@ -1,13 +1,9 @@
 package com.caremate.settlement.service;
 
-import com.caremate.settlement.entity.InsuranceClaim;
-
-import java.util.List;
+import com.caremate.settlement.dto.SettlementResult;
 
 /**
- * 기능 A(결제 후 정산 엔진)
- *
- * 정산 엔진 인터페이스.
+ * 기능 A(결제 후 정산 엔진) - 정산 엔진 인터페이스
  *
  * (payment)의 결제 승인 콜백 트랜잭션 안에서 호출.
  *
@@ -24,9 +20,9 @@ public interface SettlementEngine {
     /**
      * 정산 실행 (PAYMENT_COMPLETED 전이 시 1회).
      *
-     * @param orderId   repair_orders.id (스냅샷 조회)
+     * @param orderId   repair_orders.id (스냅샷 조회, 로그용)
      * @param paymentId payments.id (결제금액 조회)
-     * @return 산출·저장된 청구 목록 (claim_order 순)
+     * @return 산출·저장 결과 (claim_order별 + 합계 + 성공 여부)
      */
-    List<InsuranceClaim> execute(Long orderId, Long paymentId);
+    SettlementResult execute(Long orderId, Long paymentId);
 }

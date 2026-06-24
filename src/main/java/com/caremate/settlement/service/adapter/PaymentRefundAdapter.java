@@ -1,9 +1,10 @@
-package com.caremate.settlement.service;
+package com.caremate.settlement.service.adapter;
 
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
+import com.caremate.settlement.service.port.PaymentRefundPort;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 

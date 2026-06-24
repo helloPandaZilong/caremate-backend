@@ -1,4 +1,4 @@
-package com.caremate.settlement.service;
+package com.caremate.settlement.service.port;
 
 /**
  * 기능 A(결제 후 정산 엔진 - payment 환급액 갱신)

@@ -1,5 +1,6 @@
 package com.caremate.settlement.service;
 
+import com.caremate.settlement.dto.CalculationResult;
 import com.caremate.settlement.dto.InsuranceSnapshotItem;
 import com.caremate.settlement.dto.SettlementResult;
 import org.springframework.stereotype.Component;
@@ -31,9 +32,9 @@ public class SettlementCalculator {
      * @param accumulatorLookup 보험별 현재 연간 누적값 조회 (policyId → 누적 상태), "이 보험 올해 얼마나 썼는가?"
      * @return claimOrder 순으로 정렬된 계산 결과 목록, 보험별 계산 결과 목록 (통신사 결과, 카드사 결과 ...)
      */
-    public List<SettlementResult> calculate(List<InsuranceSnapshotItem> snapshot,
-                                            int baseAmount,
-                                            AnnualAccumulatorLookup accumulatorLookup) {
+    public List<CalculationResult> calculate(List<InsuranceSnapshotItem> snapshot,
+                                             int baseAmount,
+                                             AnnualAccumulatorLookup accumulatorLookup) {
 
         // [1단계] 보험들 우선순위 정렬: 통신사 먼저, 카드사 나중.
         // claimOrder 는 여기서 1부터 재채번.
@@ -42,14 +43,14 @@ public class SettlementCalculator {
                 .comparing((InsuranceSnapshotItem i) -> i.isTelecom() ? 0 : 1) // 통신사면 0번(앞), 카드사면 1번(뒤)
                 .thenComparing(i -> i.getProviderName() == null ? "" : i.getProviderName())); // 같으면 이름순으로 정리
 
-        List<SettlementResult> results = new ArrayList<>();
+        List<CalculationResult> results = new ArrayList<>();
 
         int remaining = baseAmount; // 다음 보험에 넘길 잔여 금액.
         int claimOrder = 1; // 순번표. 통신사=1번, 카드사=2번
 
         // [2단계] 줄 세운 보험을 하나씩 꺼내서 계산 (통신사부터)
         for (InsuranceSnapshotItem item : ordered) {
-            int base = remaining; // 이 보험이 계산 기준으로 삼을 금액
+            int base = remaining; //  1단계는 total, 그 다음은 직전 환급을 뺀 잔여
 
             // 이 보험이 올해 이미 얼마나 썼는지 물어봄 (한도 넘었는지 확인하려고)
             AnnualAccumulator acc = accumulatorLookup.lookup(item.getPolicyId());
@@ -58,7 +59,7 @@ public class SettlementCalculator {
             int selfPay = calculateSelfPay(item, base); // 이 보험에서 고객이 내야 하는 자기부담금
 
             // 계산 결과 1개를 만들어서 상자에 담음.
-            results.add(SettlementResult.builder()
+            results.add(CalculationResult.builder()
                     .policyId(item.getPolicyId())                   // 어느 보험인지 번호
                     .claimOrder(claimOrder)                         // 몇 번째로 계산했는지 (1=통신사, 2=카드사)
                     .providerType(item.getProviderType())           // 통신사? 카드사?

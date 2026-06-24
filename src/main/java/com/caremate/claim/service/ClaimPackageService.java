@@ -7,7 +7,7 @@ import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.settlement.entity.InsuranceClaim;
 import com.caremate.settlement.repository.InsuranceClaimRepository;
-import com.caremate.settlement.service.PolicyAccumulatorPort;
+import com.caremate.settlement.service.port.PolicyAccumulatorPort;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

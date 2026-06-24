@@ -9,9 +9,9 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 
 /**
- * 기능 1 — 결제 후 정산 엔진 트리거 + insurance_claims 산출 + expected_refund 반환.
+ * 기능 A(결제 후 정산 엔진 - insurance_claims 저장)
  *
- * insurance_claims — 보험사별 분할 청구 건.
+ * 보험사별 분할 청구 건.
  *
  * payments 1건에 대해 보험 수만큼(통신사+카드사, 최대 2건) 생성.
  * 실수령액·심사결과는 추적하지 않으므로 actual_amount 컬럼은 없음.
@@ -84,7 +84,7 @@ public class InsuranceClaim {
         this.expectedAmount = expectedAmount;
         this.claimMonth = claimMonth;
         this.status = ClaimStatus.CALCULATED;  // 생성 시 항상 CALCULATED
-        this.createdAt = LocalDateTime.now();   // 서버 타임스탬프만 사용(기획서 11.9)
+        this.createdAt = LocalDateTime.now();   // 서버 타임스탬프만 사용
     }
 
     /** 패키지 생성 완료 시: CALCULATED → PACKAGE_READY */

@@ -5,6 +5,8 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
+ * 기능 B(결제 후 조회 - 보험 청구용 제출 패키지 조회/다운로드)
+ *
  * 제출 패키지 조회/다운로드 응답.
  * GET /api/customer/insurance-claims/{claimId}/package 에서 사용.
  */

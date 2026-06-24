@@ -3,21 +3,31 @@ package com.caremate.settlement.dto;
 import lombok.Builder;
 import lombok.Getter;
 
+import java.util.List;
+
 /**
- * 정산 엔진이 보험 1건에 대해 산출한 결과.
- * 이 값들이 그대로 insurance_claims 1행으로 저장된다.
+ * 기능 A(결제 후 정산 엔진) — 엔진 실행 결과 반환 DTO.
+ *
+ * SettlementEngine.execute() 의 반환 타입.
+ *
+ * payment confirm 이 이 객체를 받아
+ * payments.expected_refund_amount 갱신과 응답 조립에 사용.
+ *
  */
 @Getter
 @Builder
 public class SettlementResult {
 
-    private final Long policyId;
-    private final int claimOrder;       // 1=통신사 우선, 2=카드사 잔여
-    private final String providerType;
-    private final String providerName;
-    private final int baseAmount;       // 산식 입력 기준 금액
-    private final int selfPayAmount;    // 자기부담금
-    private final int expectedAmount;   // 예상 환급액(안내 확정값)
-    private final String claimChannelType;
-    private final String claimChannelValue;
+    private List<ClaimResult> claimResults;   // claim_order별 결과
+    private int totalExpectedRefundAmount;    // 예상 환급액 합계 → payments.expected_refund_amount 갱신용
+    private boolean success;
+
+    @Getter
+    @Builder
+    public static class ClaimResult {
+        private Long claimId;       // insurance_claims.id
+        private int claimOrder;     // 1=통신사, 2=카드사
+        private int expectedAmount; // 개별 예상 환급액
+        private String status;      // CALCULATED
+    }
 }

@@ -8,13 +8,14 @@ import com.caremate.global.response.ApiResponse;
 import com.caremate.settlement.dto.InsuranceClaimResponse;
 import com.caremate.settlement.service.InsuranceClaimQueryService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
 /**
- * 기능 2 — 예상 보험금 내역 조회
+ * 기능 B(결제 후 조회 - 보험 청구용 제출 패키지 조회/다운로드)
  *
  * 정산·청구 고객 API 컨트롤러.
  *
@@ -59,10 +60,24 @@ public class InsuranceClaimController {
      * claimId 로 받지만, 패키지는 주문 1:1 이므로 내부에서 주문 기준으로 조회한다.
      * NOTE: claimId → repairOrderId 매핑 보완 필요(청구 → 결제 → 주문).
      */
-    @GetMapping("/api/customer/insurance-claims/{claimId}/package")
-    public ApiResponse<ClaimPackageResponse> getPackage(@PathVariable Long claimId) {
-        Long repairOrderId = claimId; // FIXME: claimId → repairOrderId 매핑 필요
+//    @GetMapping("/api/customer/insurance-claims/{claimId}/package")
+    @GetMapping("/api/customer/insurance-claims/{claimId}/package2")
+    public ApiResponse<ClaimPackageResponse> getPackage(@PathVariable Long repairOrderId) {
+
         return ApiResponse.success(queryService.getPackage(repairOrderId));
+    }
+
+    // Controller 예시
+    @GetMapping("/api/customer/insurance-claims/{claimId}/package")
+    public ResponseEntity<byte[]> getPackage(@PathVariable Long claimId) {
+        // 1. 서비스에서 PDF 데이터(byte[])를 직접 가져옴
+        byte[] pdfBytes = claimPackageService.generatePdf(claimId);
+
+        // 2. 브라우저로 PDF 파일을 즉시 다운로드 응답
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"claim_package.pdf\"")
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdfBytes);
     }
 
     /**
@@ -71,17 +86,5 @@ public class InsuranceClaimController {
     @GetMapping("/api/customer/insurance-claims/{claimId}/submission-link")
     public ApiResponse<SubmissionLinkResponse> getSubmissionLink(@PathVariable Long claimId) {
         return ApiResponse.success(queryService.getSubmissionLink(claimId));
-    }
-
-    /**
-     * 내 청구 내역 목록.
-     * NOTE: 요청자(memberId) 기준으로 본인 청구 전체를 조회해야 한다.
-     * 현재 QueryService 에 memberId 기준 조회가 없어 보완 필요(InsuranceClaimRepository 쿼리 추가).
-     */
-    @GetMapping("/api/customer/insurance-claims")
-    public ApiResponse<List<InsuranceClaimResponse>> getMyClaims(
-            /* TODO: @AuthenticationPrincipal CustomUserDetails user */) {
-        // FIXME: memberId 기준 조회 메서드 추가 후 연결
-        return ApiResponse.success(List.of());
     }
 }

@@ -4,7 +4,8 @@ import lombok.Builder;
 import lombok.Getter;
 
 /**
- * 
+ * 기능 B(결제 후 조회 - 보험사 제출 사이트 링크 조회)
+ *
  * 보험사 제출 사이트 링크 응답.
  * GET /api/customer/insurance-claims/{claimId}/submission-link 에서 사용.
  */
