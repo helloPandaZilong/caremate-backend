@@ -1,10 +1,19 @@
-package com.caremate.settlement.engine;
+package com.caremate.settlement.dto;
 
 import lombok.Builder;
 import lombok.Getter;
 
 import java.util.List;
 
+/**
+ * 기능 A(결제 후 정산 엔진) — 엔진 실행 결과 반환 DTO.
+ *
+ * SettlementEngine.execute() 의 반환 타입.
+ *
+ * payment confirm 이 이 객체를 받아
+ * payments.expected_refund_amount 갱신과 응답 조립에 사용.
+ *
+ */
 @Getter
 @Builder
 public class SettlementResult {
