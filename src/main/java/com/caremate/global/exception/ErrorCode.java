@@ -9,6 +9,7 @@ public enum ErrorCode {
     UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", "인증이 필요합니다."),
     TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "TOKEN_EXPIRED", "토큰이 만료되었습니다."),
     FORBIDDEN(HttpStatus.FORBIDDEN, "FORBIDDEN", "접근 권한이 없습니다."),
+    MEMBER_BLOCKED(HttpStatus.FORBIDDEN, "MEMBER_BLOCKED", "차단된 계정입니다. 관리자에게 문의하세요."),
     SHOP_NOT_APPROVED(HttpStatus.FORBIDDEN, "SHOP_NOT_APPROVED", "관리자 승인 대기 중인 수리점입니다."),
     RESOURCE_NOT_FOUND(HttpStatus.NOT_FOUND, "RESOURCE_NOT_FOUND", "대상을 찾을 수 없습니다."),
     INVALID_STATE_TRANSITION(HttpStatus.CONFLICT, "INVALID_STATE_TRANSITION", "현재 상태에서 허용되지 않는 처리입니다."),

@@ -201,7 +201,7 @@ public class GoogleOAuth2Service {
 
         // 공통 계정 상태 검사
         if (member.isBlocked()) {
-            throw new BusinessException(ErrorCode.FORBIDDEN, "차단된 계정입니다.");
+            throw new BusinessException(ErrorCode.MEMBER_BLOCKED);
         }
         if (member.isShopPending()) {
             // 수리점 계정에 Google 연동을 시도한 경우 승인 대기 에러
