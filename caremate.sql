@@ -315,47 +315,62 @@ INSERT INTO insurance_products
      self_pay_type, self_pay_amount, self_pay_rate, min_self_pay_amount,
      claim_channel_type, claim_channel_value, summary_note, created_at)
 VALUES
--- KT
-('KT 365 폰케어 2025(파손형)',    'TELECOM', 'KT',
+-- KT 파손 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 80만원)
+('KT 365 폰케어 2025(파손형)', 'TELECOM', 'KT',
  1, 5900, 5900,
  800000, 800000, 3,
  'RATE', 0, 25.00, 30000,
- 'WEBSITE', 'https://shop.kt.com/insurance', 'KT 고객 전용 파손 보험', NOW()),
+ 'WEBSITE', 'https://www.ktphoneins.com', 'KT 고객 전용 파손 보험', NOW()),
 
--- SK텔레콤
-('T 올케어플러스6(일반형)',         'TELECOM', 'SK텔레콤',
+-- SKT 파손 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 100만원)
+('T 올케어플러스6(파손형)', 'TELECOM', 'SK텔레콤',
  1, 7100, 7100,
  700000, 700000, 3,
  'RATE', 0, 25.00, 30000,
- 'WEBSITE', 'https://tworld.co.kr/insurance', 'SK텔레콤 고객 전용 보험', NOW()),
+ 'WEBSITE', 'https://www.tallcare.co.kr/#/claim/rr', 'SK텔레콤 고객 전용 보험', NOW()),
 
--- 현대카드
-('폰케어팩',                       'CARD', '현대카드',
+-- 현대카드 폰케어팩 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
+('현대카드 폰케어팩', 'CARD', '현대카드',
  6, 5000, 834,
- 100000, 200000, 2,
+ 70000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '현대카드 챗봇', '6개월 결제, 현대카드 전용', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '6개월 결제, 현대카드 전용', NOW()),
 
--- 하나카드
-('휴대폰케어',                     'CARD', '하나카드',
+-- 하나카드 휴대폰케어 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
+('하나카드 휴대폰케어', 'CARD', '하나카드',
  1, 1800, 1800,
- 100000, 200000, 2,
+ 70000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '하나카드 챗봇', '하나카드 전용 월 1,800원', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '하나카드 전용 월 1,800원', NOW()),
+
+-- 삼성카드 안심쇼핑플러스 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
+('삼성카드 안심쇼핑플러스', 'CARD', '삼성카드',
+ 1, 8500, 8500,
+ 70000, 100000, 2,
+ 'FIXED', 30000, 0.00, 0,
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '삼성카드 전용 월 8,500원', NOW()),
+
+-- 우리카드 폰케어팩서비스 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
+('우리카드 폰케어팩서비스', 'CARD', '우리카드',
+ 1, 990, 990,
+ 70000, 100000, 2,
+ 'FIXED', 30000, 0.00, 0,
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '우리카드 전용 월 9,90원', NOW()),
 
 -- 롯데카드
-('휴대폰케어',                     'CARD', '롯데카드',
+('휴대폰케어', 'CARD', '롯데카드',
  1, 1800, 1800,
- 100000, 200000, 2,
+ 70000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '롯데카드 챗봇', '롯데카드 전용 월 1,800원', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '롯데카드 전용 월 1,800원', NOW()),
 
 -- KB국민카드
-('폰케어서비스',                   'CARD', 'KB국민카드',
+('폰케어서비스', 'CARD', 'KB국민카드',
  1, 990, 990,
- 100000, 200000, 2,
+ 70000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', 'KB국민카드 챗봇', 'KB국민카드 전용 월 990원', NOW());
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', 'KB국민카드 전용 월 990원', NOW());
+
  select * from members;
  SHOW PROCESSLIST;
  INSERT INTO repair_orders 
