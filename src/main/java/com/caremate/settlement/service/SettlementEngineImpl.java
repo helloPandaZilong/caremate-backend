@@ -11,9 +11,10 @@ import com.caremate.settlement.repository.InsuranceClaimRepository;
 import com.caremate.settlement.repository.SettlementEngineLogRepository;
 import com.caremate.settlement.service.port.PolicyAccumulatorPort;
 import com.caremate.settlement.service.port.SettlementInputPort;
-import com.fasterxml.jackson.core.type.TypeReference;
-
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.type.TypeReference;
+// Spring Boot 4.x → Jackson 3.x 사용, 패키지가 tools.jackson 으로 이동됨
+// Jackson 3.x에서 JacksonException은 RuntimeException(unchecked)으로 변경됨
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
