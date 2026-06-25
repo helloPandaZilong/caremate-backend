@@ -72,4 +72,9 @@ public class ShopOrderController {
     public ApiResponse<OrderStatusChangeResponse> manualNoShow(@PathVariable Long orderId) {
         return ApiResponse.success(shopOrderService.manualNoShow(orderId));
     }
+
+    @PatchMapping("/{orderId}/complete-repair")
+    public ApiResponse<OrderStatusChangeResponse> completeRepair(@PathVariable Long orderId) {
+        return ApiResponse.success(shopOrderService.completeRepair(orderId));
+    }
 }

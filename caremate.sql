@@ -6,7 +6,7 @@
 -- ==========================================
 -- 0. 기존 데이터베이스 초기화 및 생성
 -- ==========================================
-DROP DATABASE IF EXISTS caremate;
+DROP DATABASE caremate;
 CREATE DATABASE caremate DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE caremate;
 
@@ -356,3 +356,19 @@ VALUES
  100000, 200000, 2,
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'KB국민카드 챗봇', 'KB국민카드 전용 월 990원', NOW());
+ select * from members;
+ SHOW PROCESSLIST;
+ INSERT INTO repair_orders 
+  (member_id, repair_shop_id, order_no, damage_description, reserved_visit_at, insurance_snapshot, status, created_at, updated_at)
+VALUES
+  (1, 1, 'ORD-2026-0005', 'Pixel 8 Pro 침수 수리', '2026-06-25 02:00:00', '{}', 'RECEIVED', NOW(), NOW());
+INSERT INTO repair_orders 
+  (member_id, repair_shop_id, order_no, damage_description, reserved_visit_at, insurance_snapshot, status, created_at, updated_at)
+VALUES
+  (1, 1, 'ORD-2026-0006', 'iPhone 15 Pro 배터리 팽창', '2026-06-26 01:00:00', '{}', 'RECEIVED', NOW(), NOW()),
+  (1, 1, 'ORD-2026-0007', 'Galaxy S23 액정 파손', '2026-06-26 03:00:00', '{}', 'RECEIVED', NOW(), NOW());
+  SELECT id, order_no, repair_shop_id, status FROM repair_orders WHERE id = 6;
+
+  
+ commit;
+
