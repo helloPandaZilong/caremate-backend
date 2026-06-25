@@ -215,17 +215,16 @@ CREATE TABLE insurance_claims (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='보험사별 분할 청구 건';
 
 -- -------------------------------------------------------------
--- 4.12 claim_packages  (repair_orders 1:1)
+-- 4.12 claim_packages_logs  (repair_orders 1:1)
 -- -------------------------------------------------------------
-CREATE TABLE claim_packages (
-    id               BIGINT       NOT NULL AUTO_INCREMENT,
-    repair_order_id  BIGINT       NOT NULL,
-    package_url      VARCHAR(500) NOT NULL COMMENT 'S3 경로 (PDF/zip)',
-    generated_at     DATETIME     NOT NULL,
+CREATE TABLE claim_packages_logs (
+    id              BIGINT       NOT NULL AUTO_INCREMENT,
+    repair_order_id BIGINT       NOT NULL,
+    created_at      DATETIME(6)  NOT NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_claim_packages_order (repair_order_id),
-    CONSTRAINT fk_claim_packages_order FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='보험사 제출용 패키지';
+    UNIQUE KEY uk_repair_order_id (repair_order_id),
+    CONSTRAINT fk_claim_packages_log_order FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='청구 패키지 생성 로그';
 
 -- -------------------------------------------------------------
 -- 4.13 settlement_engine_logs
@@ -333,29 +332,30 @@ VALUES
  6, 5000, 834,
  100000, 200000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '현대카드 챗봇', '6개월 결제, 현대카드 전용', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '6개월 결제, 현대카드 전용', NOW()),
 
 -- 하나카드
 ('휴대폰케어',                     'CARD', '하나카드',
  1, 1800, 1800,
  100000, 200000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '하나카드 챗봇', '하나카드 전용 월 1,800원', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '하나카드 전용 월 1,800원', NOW()),
 
 -- 롯데카드
 ('휴대폰케어',                     'CARD', '롯데카드',
  1, 1800, 1800,
  100000, 200000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '롯데카드 챗봇', '롯데카드 전용 월 1,800원', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '롯데카드 전용 월 1,800원', NOW()),
 
 -- KB국민카드
 ('폰케어서비스',                   'CARD', 'KB국민카드',
  1, 990, 990,
  100000, 200000, 2,
  'FIXED', 30000, 0.00, 0,
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', 'KB국민카드 전용 월 990원', NOW());
  'KAKAO', 'KB국민카드 챗봇', 'KB국민카드 전용 월 990원', NOW());
- 
+
  -- ============================================================
 
 -- =========================================================

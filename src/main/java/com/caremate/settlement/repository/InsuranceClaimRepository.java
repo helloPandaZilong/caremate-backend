@@ -10,10 +10,11 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 
 /**
- * 임시 Repository — 5번 담당자의 실제 Repository 공유 시 교체
+ * 기능 A(결제 후 정산 엔진 - 환급액 계산 후 저장)
  */
 public interface InsuranceClaimRepository extends JpaRepository<InsuranceClaim, Long> {
 
+    // 한 결제건에 속한 모든 청구(통신사+카드사) 조회
     // 결제 ID로 청구 내역 조회 (환불 시 무효화용)
     List<InsuranceClaim> findByPaymentId(Long paymentId);
 
@@ -23,4 +24,7 @@ public interface InsuranceClaimRepository extends JpaRepository<InsuranceClaim, 
            "WHERE p.memberId = :memberId " +
            "ORDER BY ic.createdAt DESC")
     Page<InsuranceClaim> findByMemberId(@Param("memberId") Long memberId, Pageable pageable);
+
+    // 멱등 가드용: 이미 산출된 청구가 있는지
+    boolean existsByPaymentId(Long paymentId);
 }
