@@ -9,6 +9,7 @@ import com.caremate.settlement.service.InsuranceClaimQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -28,7 +29,6 @@ import java.util.List;
  *   GET  /api/customer/repair-orders/{orderId}/insurance-claims   결제 후 예상 보험금 내역 조회
  *   POST /api/customer/repair-orders/{orderId}/claim-request      결제 후 보험 제출용 서류 청구하기 + 패키지 zip 다운로드
  *   GET  /api/customer/insurance-claims/{claimId}/submission-link 결제 후 제출 사이트 링크 조회
- *   GET  /api/customer/insurance-claims                           결제 후 내 청구 목록 조회
  */
 @RestController
 @RequiredArgsConstructor
@@ -55,17 +55,20 @@ public class InsuranceClaimController {
      * 응답은 JSON이 아니라 zip 파일 바이트.
      */
     @PostMapping("/api/customer/repair-orders/{orderId}/claim-request")
-    public ResponseEntity<Resource> requestClaim(@PathVariable Long orderId,
-            @AuthenticationPrincipal Long requesterId) {
+    public ResponseEntity<Resource> requestClaim(
+            @AuthenticationPrincipal Long memberId,
+            @PathVariable Long orderId) {
 
-        byte[] zip = claimPackageService.requestClaimAndDownload(orderId, requesterId);
+        byte[] zip = claimPackageService.requestClaimAndDownload(orderId, memberId);
 
-        String filename = URLEncoder.encode("청구패키지_" + orderId + ".zip", StandardCharsets.UTF_8)
-                .replaceAll("\\+", "%20");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType("application/zip"));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("청구패키지_" + orderId + ".zip", StandardCharsets.UTF_8)
+                .build());
+
         return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename*=UTF-8''" + filename)
-                .contentType(MediaType.parseMediaType("application/zip"))
+                .headers(headers)
                 .body(new ByteArrayResource(zip));
     }
 
