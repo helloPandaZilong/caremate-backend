@@ -1,6 +1,8 @@
-package com.caremate.claim.service;
+package com.caremate.claim.service.port;
 
 /**
+ * 기능 C(청구하기(제출 패키지(zip) 다운로드))
+ *
  * order/repair/payment 도메인과의 연동 포트.
  *
  * 청구 서비스가 repair_orders 상태를 전이시키고,

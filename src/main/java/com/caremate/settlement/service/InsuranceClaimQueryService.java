@@ -1,7 +1,7 @@
 package com.caremate.settlement.service;
 
 import com.caremate.claim.dto.SubmissionLinkResponse;
-import com.caremate.claim.service.SubmissionLinkResolver;
+import com.caremate.claim.service.port.SubmissionLinkResolver;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.settlement.dto.InsuranceClaimResponse;
@@ -30,7 +30,7 @@ public class InsuranceClaimQueryService {
         return claims.stream().map(InsuranceClaimResponse::from).toList();
     }
 
-    /** 보험사 제출 사이트 링크 조회 */
+    /** 결제 후 보험사 제출 사이트 링크 조회 */
     public SubmissionLinkResponse getSubmissionLink(Long claimId) {
         InsuranceClaim claim = claimRepository.findById(claimId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "청구 내역 없음: " + claimId));

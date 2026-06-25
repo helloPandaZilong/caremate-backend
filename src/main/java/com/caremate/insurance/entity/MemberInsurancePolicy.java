@@ -7,7 +7,10 @@ import lombok.NoArgsConstructor;
 
 /**
  * [가정/참고용] insurance 도메인(2번) 소유 엔티티.
- * 2번 구현시 교체예정
+ *
+ * <p>이 파일은 2번이 만들 것이다. 여기서는 PolicyAccumulatorAdapter 가 컴파일되도록
+ * "이런 모양일 것"을 가정해 둔 최소 형태다. 2번 실제 엔티티를 받으면 이 파일은 삭제하고
+ * 2번 것으로 교체한다. (연간 누적 컬럼과 가산 메서드의 존재만 약속하면 됨)</p>
  */
 @Entity
 @Table(name = "member_insurance_policies")
@@ -21,6 +24,10 @@ public class MemberInsurancePolicy {
 
     @Column(name = "member_id", nullable = false)
     private Long memberId;
+
+    /** FK: insurance_products.id — 제출 채널 조회(SubmissionLinkResolver)에 사용 */
+    @Column(name = "insurance_product_id", nullable = false)
+    private Long insuranceProductId;
 
     /** 올해 청구 횟수 (정산·청구가 가산, batch가 매년 초기화) */
     @Column(name = "annual_claim_count", nullable = false)
