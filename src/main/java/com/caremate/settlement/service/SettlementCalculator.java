@@ -136,9 +136,14 @@ public class SettlementCalculator {
         if (item.isFixed()) { // 고정형이면
             return item.getSelfPayAmount() == null ? 0 : item.getSelfPayAmount(); // 정해진 고정액 그대로
         }
+        // RATE — 자기부담금도 "min(최대가입금액, 손해액)" 기준으로 계산해야 한다.
+        // (예: 수리비 90만, 최대가입 80만이면 80만 × 25% = 20만. 90만 기준 아님)
+        int cap = item.getCoveragePerIncident() == null ? base : item.getCoveragePerIncident();
+        int rateBase = Math.min(base, cap);
+
         // 비율형(RATE)
         BigDecimal rate = item.getSelfPayRate() == null ? BigDecimal.ZERO : item.getSelfPayRate(); // 비율 (예: 25.00)
-        int hypothetical = BigDecimal.valueOf(base) // 기준금액을
+        int hypothetical = BigDecimal.valueOf(rateBase) // 기준금액을
                 .multiply(rate)                     // 비율과 곱하고  (700,000 × 25.00)
                 .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP) // 100으로 나눔 (퍼센트) → 175,000
                 .intValue();                        // 결과를 정수로
