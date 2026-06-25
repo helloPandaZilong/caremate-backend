@@ -216,17 +216,16 @@ CREATE TABLE insurance_claims (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='보험사별 분할 청구 건';
 
 -- -------------------------------------------------------------
--- 4.12 claim_packages  (repair_orders 1:1)
+-- 4.12 claim_packages_logs  (repair_orders 1:1)
 -- -------------------------------------------------------------
-CREATE TABLE claim_packages (
-    id               BIGINT       NOT NULL AUTO_INCREMENT,
-    repair_order_id  BIGINT       NOT NULL,
-    package_url      VARCHAR(500) NOT NULL COMMENT 'S3 경로 (PDF/zip)',
-    generated_at     DATETIME     NOT NULL,
+CREATE TABLE claim_packages_logs (
+    id              BIGINT       NOT NULL AUTO_INCREMENT,
+    repair_order_id BIGINT       NOT NULL,
+    created_at      DATETIME(6)  NOT NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_claim_packages_order (repair_order_id),
-    CONSTRAINT fk_claim_packages_order FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='보험사 제출용 패키지';
+    UNIQUE KEY uk_repair_order_id (repair_order_id),
+    CONSTRAINT fk_claim_packages_log_order FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='청구 패키지 생성 로그';
 
 -- -------------------------------------------------------------
 -- 4.13 settlement_engine_logs
