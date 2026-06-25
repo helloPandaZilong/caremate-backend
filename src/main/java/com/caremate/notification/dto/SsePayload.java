@@ -5,6 +5,7 @@ import com.caremate.notification.domain.NotificationType;
 import com.caremate.notification.support.KstDateTimes;
 
 import java.time.OffsetDateTime;
+import java.time.format.DateTimeFormatter;
 
 /** MD 18.7 SSE data payload. */
 public record SsePayload(
@@ -12,7 +13,7 @@ public record SsePayload(
         NotificationType type,
         Long repairOrderId,
         String message,
-        OffsetDateTime createdAt
+        String createdAt
 ) {
     public static SsePayload from(Notification notification) {
         return new SsePayload(
@@ -21,6 +22,7 @@ public record SsePayload(
                 notification.getRepairOrderId(),
                 notification.getMessage(),
                 KstDateTimes.toKst(notification.getCreatedAt())
+                        .format(DateTimeFormatter.ISO_OFFSET_DATE_TIME)
         );
     }
 }

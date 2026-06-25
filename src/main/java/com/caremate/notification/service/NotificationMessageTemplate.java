@@ -1,6 +1,7 @@
 package com.caremate.notification.service;
 
 import com.caremate.notification.event.*;
+import com.caremate.notification.event.ShopApprovedNotificationEvent;
 import org.springframework.stereotype.Component;
 
 import java.text.NumberFormat;
@@ -58,6 +59,10 @@ public class NotificationMessageTemplate {
         if (event instanceof BatchCompletedEvent e) {
             return e.settlementMonth() + " 월간 매출 정산 리포트가 생성되었습니다. "
                     + "건수 " + e.orderCount() + "건, 총액 " + money(e.totalPaymentAmount()) + "원";
+        }
+        if (event instanceof ShopApprovedNotificationEvent) {
+            // 수리점 승인 알림 — 수리점 담당자에게 발송, 주문 정보 없음
+            return "수리점 가입 신청이 승인되었습니다. 이제 CareMate 파트너로 서비스를 이용하실 수 있습니다.";
         }
         return event.type().name();
     }
