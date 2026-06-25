@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
  * 기능 B(결제 후 조회 - 예상 보험금 내역 응답)
  *
  * GET /api/customer/repair-orders/{orderId}/insurance-claims,
- * GET /api/customer/insurance-claims 에서 사용.
+ * GET /api/customer/insurance-claims?page=0&size=20 내 청구 내역 목록 에서 사용.
  *
  */
 @Getter
@@ -22,7 +22,7 @@ public class InsuranceClaimResponse {
     private final int claimOrder;     // 1=통신사, 2=카드사
     private final int baseAmount;     // 산식 기준 금액
     private final int expectedAmount; // 예상 환급액 (화면 핵심 숫자)
-    private final String status;      // CALCULATED / PACKAGE_READY / SETTLED
+    private final String status;      // CALCULATED / PACKAGE_READY / SETTLED / VOID
     private final String claimMonth;  // 정산 연월 (예: 2026-06)
     private LocalDateTime createdAt;
 

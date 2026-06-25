@@ -11,7 +11,6 @@ import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
 import com.caremate.settlement.entity.InsuranceClaim;
 import com.caremate.settlement.repository.InsuranceClaimRepository;
-import com.caremate.shop.entity.RepairShop;
 import com.caremate.shop.repository.RepairShopRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -189,9 +188,9 @@ public class MonthlySettlementBatchJob {
                 .claimOrder(claim.getClaimOrder())
                 .baseAmount(claim.getBaseAmount())
                 .expectedAmount(claim.getExpectedAmount())
-                .status("SETTLED")
+//                .status("SETTLED")
                 .claimMonth(claim.getClaimMonth())
-                .createdAt(claim.getCreatedAt())
+//                .createdAt(claim.getCreatedAt())
                 .build();
     }
 
