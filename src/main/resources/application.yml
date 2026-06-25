@@ -55,6 +55,18 @@ jwt:
 server:
   port: ${PORT:8080}
 
+# ── Google OAuth2 — Authorization Code Flow 수동 구현 ──────────────────────────
+# spring-boot-starter-oauth2-client 의존성 없이 RestClient로 직접 처리.
+oauth2:
+  google:
+    client-id: ${GOOGLE_CLIENT_ID}
+    client-secret: ${GOOGLE_CLIENT_SECRET}
+    authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+    token-uri: https://oauth2.googleapis.com/token
+    userinfo-uri: https://openidconnect.googleapis.com/v1/userinfo
+    # openid는 ID 토큰 발급에 필요, profile/email은 사용자 정보 접근 범위
+    scope: "openid profile email"
+
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
