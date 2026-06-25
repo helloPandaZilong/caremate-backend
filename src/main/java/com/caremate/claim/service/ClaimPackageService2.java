@@ -1,0 +1,130 @@
+package com.caremate.claim.service;
+
+import com.caremate.claim.entity.ClaimPackageLog;
+import com.caremate.claim.repository.ClaimPackageLogRepository;
+import com.caremate.global.exception.BusinessException;
+import com.caremate.global.exception.ErrorCode;
+import com.caremate.settlement.entity.InsuranceClaim;
+import com.caremate.settlement.repository.InsuranceClaimRepository;
+import com.caremate.settlement.service.port.PolicyAccumulatorPort;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+/**
+ * 기능 C(청구하기(제출 패키지(zip) 다운로드))
+ *
+ * 청구 패키지 서비스
+ *
+ * "보험 제출용 서류 청구하기" 버튼 한 번으로 처리.
+ *
+ * UI 화면 흐름:
+ * 경고창(환불 불가 + 다운로드 안내) → 확인 → 이 서비스 호출 → zip 다운로드.
+ *
+ * 핵심 설계 — 다운로드는 무한, 1회성 작업은 멱등 가드.
+ *
+ * zip(PDF 2개)은 즉석 생성해 항상 반환 → 몇 번을 눌러도 다운로드 가능
+ *
+ * 상태 전이(CLAIM_REQUESTED→CLAIM_COMPLETED, PACKAGE_READY)·연간 누적 가산은
+ * claim_packages_log 가 없을 때(=최초 1회)만 수행
+ * 로그가 이미 있으면 위 1회성 작업은 건너뛰고 zip만 다시 만들어 반환
+ *
+ * S3·디스크 미사용. claim_packages_log 에는 URL이 아니라 생성 사실/일시만 남김.
+ *
+ * 단계:
+ * 0) 1회성 작업 멱등 가드
+ * 1) 상태전이: PAYMENT_COMPLETED → CLAIM_REQUESTED(환불 차단선)
+ * 2) 패키지 생성
+ * 3) 상태전이: CALCULATED → PACKAGE_READY
+ * 4) 연간 누적 가산
+ * 5) 상태 전이: CLAIM_REQUESTED -> CLAIM_COMPLETED + 로그 기록
+ * 6) 성공 시 성공알림 (트랜잭션 커밋 직전)
+ * 7) 실패 시 롤백 + 실패알림
+ */
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class ClaimPackageService2 {
+
+    private final RepairOrderClaimPort repairOrderClaimPort;
+    private final InsuranceClaimRepository insuranceClaimRepository;
+    private final PolicyAccumulatorPort policyAccumulatorPort;
+
+    private final ClaimPackageGenerator packageGenerator;
+    private final ClaimPackageLogRepository packageLogRepository;
+
+    private final ClaimNotificationPort notificationPort;
+
+    /**
+     * 청구하기(=패키지 다운로드).
+     * @return 다운로드할 zip 바이트 (항상 반환)
+     */
+    @Transactional
+    public byte[] requestClaimAndDownload(Long repairOrderId, Long requesterId) {
+
+        // 주문건 컨텍스트 로드 (상태·금액·영수증 등)
+        RepairOrderClaimPort.OrderClaimContext ctx =
+                repairOrderClaimPort.loadForClaim(repairOrderId, requesterId);
+
+        // 0) 최초 1회성 작업 멱등 가드 (상태 변경 및 누적) : 이미 처리되었으면 ZIP만 생성하고 종료
+        if (packageLogRepository.existsByRepairOrderId(repairOrderId)) {
+            log.info("[청구 중복 요청] 이미 청구된 주문 — 재다운로드만 진행 orderId={}", repairOrderId);
+            return packageGenerator.generateZip(mapToInput(repairOrderId, ctx));
+        }
+
+        // 최초 1회만 실행되는 작업들
+        try {
+            // 상태 가드 — PAYMENT_COMPLETED 에서만 청구 시작 가능
+            if (!"PAYMENT_COMPLETED".equals(ctx.currentStatus())) {
+                throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                        "청구는 PAYMENT_COMPLETED 상태에서만 가능합니다. 현재=" + ctx.currentStatus());
+            }
+
+            // 1) 상태전이: PAYMENT_COMPLETED → CLAIM_REQUESTED
+            repairOrderClaimPort.markClaimRequested(repairOrderId);
+
+            // 2) 패키지 생성 (여기서 에러 나면 1번도 롤백)
+            byte[] zip = packageGenerator.generateZip(mapToInput(repairOrderId, ctx));
+
+            // 3) 상태전이: CALCULATED → PACKAGE_READY
+            Long paymentId = ctx.paymentId();
+            List<InsuranceClaim> claims = insuranceClaimRepository.findByPaymentId(paymentId);
+            claims.forEach(InsuranceClaim::markPackageReady);
+
+            // 4) 연간 누적 가산 (보험별 expected_amount)
+            claims.forEach(c -> policyAccumulatorPort.addAccumulation(
+                    c.getMemberInsurancePolicyId(), c.getExpectedAmount()));
+
+            // 5) 상태 전이: CLAIM_REQUESTED -> CLAIM_COMPLETED + 로그 기록
+            repairOrderClaimPort.markClaimCompleted(repairOrderId);
+            packageLogRepository.save(ClaimPackageLog.create(repairOrderId));
+
+            // 6) 성공 시 성공알림 (트랜잭션 커밋 직전)
+            notificationPort.notifyDispatchSuccess(requesterId, repairOrderId);
+
+            log.info("[청구 패키지 생성 완료] 최초 처리 완료 orderId={}, 청구 {}건", repairOrderId, claims.size());
+            return zip;
+
+        } catch (Exception e) {
+            // 7) 실패 시 롤백 + 실패 알림
+            log.error("[청구 패키지 생성 실패] orderId={}", repairOrderId, e);
+            notificationPort.notifyDispatchFailed(requesterId, repairOrderId, e.getMessage());
+            throw new BusinessException(ErrorCode.PACKAGE_GENERATION_FAILED, "서류 생성 중 오류 발생"); // 트랜잭션 롤백 실행
+        }
+    }
+
+
+    private ClaimPackageGenerator.PackageInput mapToInput(Long orderId, RepairOrderClaimPort.OrderClaimContext ctx) {
+        return new ClaimPackageGenerator.PackageInput(
+                orderId, ctx.orderNo(), ctx.customerName(), ctx.partsCost(),
+                ctx.laborCost(), ctx.totalRepairCost(), ctx.troubleDescription(),
+                ctx.pgReceiptUrl(), ctx.totalPaidAmount()
+        );
+    }
+
+
+}
