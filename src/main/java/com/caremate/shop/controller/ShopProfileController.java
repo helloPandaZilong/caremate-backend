@@ -24,22 +24,22 @@ public class ShopProfileController {
 
     @GetMapping("/profile")
     public ApiResponse<ShopProfileResponse> getProfile() {
-        return ApiResponse.ok(shopProfileService.getProfile());
+        return ApiResponse.success(shopProfileService.getProfile());
     }
 
     @PutMapping("/profile")
     public ApiResponse<ShopProfileResponse> updateProfile(@Valid @RequestBody ShopProfileUpdateRequest request) {
-        return ApiResponse.ok(shopProfileService.updateProfile(request));
+        return ApiResponse.success(shopProfileService.updateProfile(request));
     }
 
     @GetMapping("/operating-hours")
     public ApiResponse<OperatingHoursResponse> getOperatingHours() {
-        return ApiResponse.ok(shopProfileService.getOperatingHours());
+        return ApiResponse.success(shopProfileService.getOperatingHours());
     }
 
     @PutMapping("/operating-hours")
     public ApiResponse<OperatingHoursResponse> updateOperatingHours(
             @Valid @RequestBody OperatingHoursUpdateRequest request) {
-        return ApiResponse.ok(shopProfileService.updateOperatingHours(request));
+        return ApiResponse.success(shopProfileService.updateOperatingHours(request));
     }
 }

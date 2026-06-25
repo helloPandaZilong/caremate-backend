@@ -39,37 +39,37 @@ public class ShopOrderController {
     ) {
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(Math.max(page, 0), safeSize);
-        return ApiResponse.ok(shopOrderService.getOrders(status, date, pageable));
+        return ApiResponse.success(shopOrderService.getOrders(status, date, pageable));
     }
 
     @GetMapping("/{orderId}")
     public ApiResponse<OrderDetailResponse> getOrderDetail(@PathVariable Long orderId) {
-        return ApiResponse.ok(shopOrderService.getOrderDetail(orderId));
+        return ApiResponse.success(shopOrderService.getOrderDetail(orderId));
     }
 
     @GetMapping("/{orderId}/status-histories")
     public ApiResponse<List<StatusHistoryItemResponse>> getStatusHistories(@PathVariable Long orderId) {
-        return ApiResponse.ok(shopOrderService.getStatusHistories(orderId));
+        return ApiResponse.success(shopOrderService.getStatusHistories(orderId));
     }
 
     @PatchMapping("/{orderId}/accept")
     public ApiResponse<OrderStatusChangeResponse> accept(@PathVariable Long orderId) {
-        return ApiResponse.ok(shopOrderService.accept(orderId));
+        return ApiResponse.success(shopOrderService.accept(orderId));
     }
 
     @PatchMapping("/{orderId}/reject")
     public ApiResponse<OrderStatusChangeResponse> reject(@PathVariable Long orderId,
                                                            @Valid @RequestBody RejectOrderRequest request) {
-        return ApiResponse.ok(shopOrderService.reject(orderId, request));
+        return ApiResponse.success(shopOrderService.reject(orderId, request));
     }
 
     @PatchMapping("/{orderId}/start-repair")
     public ApiResponse<OrderStatusChangeResponse> startRepair(@PathVariable Long orderId) {
-        return ApiResponse.ok(shopOrderService.startRepair(orderId));
+        return ApiResponse.success(shopOrderService.startRepair(orderId));
     }
 
     @PatchMapping("/{orderId}/no-show")
     public ApiResponse<OrderStatusChangeResponse> manualNoShow(@PathVariable Long orderId) {
-        return ApiResponse.ok(shopOrderService.manualNoShow(orderId));
+        return ApiResponse.success(shopOrderService.manualNoShow(orderId));
     }
 }
