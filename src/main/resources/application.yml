@@ -1,30 +1,79 @@
 spring:
-  application:
-    name: caremate-shop
+  config:
+    import: optional:file:.env[.properties]
+  profiles:
+    active: local
 
   datasource:
-    url: jdbc:mysql://localhost:3306/caremate?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Seoul
+    url: ${DB_URL}
     username: ${DB_USERNAME}
     password: ${DB_PASSWORD}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     hibernate:
-      # 1번이 정의한 공통 DDL을 기준으로 동작 (4번이 임의로 스키마 생성하지 않음)
-      ddl-auto: validate
-    show-sql: true
+      ddl-auto: update
+    show-sql: false
     properties:
       hibernate:
         format_sql: true
+      open-in-view: false
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+  mongodb:
+    uri: ${MONGO_URI}
+    database: caremate_audit
+
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 30MB
+
+  batch:
+    job:
+      enabled: false
+
+  cloud:
+    aws:
+      s3:
+        bucket: ${S3_BUCKET:caremate-dummy-bucket}
+      region:
+        static: ap-northeast-2
+      credentials:
+        access-key: ${AWS_ACCESS_KEY:dummy-access-key}
+        secret-key: ${AWS_SECRET_KEY:dummy-secret-key}
+
+jwt:
+  secret: ${JWT_SECRET:Y2FyZW1hdGUtc3VwZXItc2VjcmV0LWtleS1mb3Itaml3dC1obWFjLXNoYTI1Ni1taW4tMzJieXRlcw==}
+  access-expiration: 1800000
+  refresh-expiration: 604800000
+
+server:
+  port: ${PORT:8080}
+
+# ── Google OAuth2 — Authorization Code Flow 수동 구현 ──────────────────────────
+# spring-boot-starter-oauth2-client 의존성 없이 RestClient로 직접 처리.
+oauth2:
+  google:
+    client-id: ${GOOGLE_CLIENT_ID}
+    client-secret: ${GOOGLE_CLIENT_SECRET}
+    authorization-uri: https://accounts.google.com/o/oauth2/v2/auth
+    token-uri: https://oauth2.googleapis.com/token
+    userinfo-uri: https://openidconnect.googleapis.com/v1/userinfo
+    # openid는 ID 토큰 발급에 필요, profile/email은 사용자 정보 접근 범위
+    scope: "openid profile email"
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
     map-underscore-to-camel-case: true
 
-server:
-  port: 8080
-
 logging:
   level:
     com.caremate.shop: debug
+    com.caremate.order: debug
+    com.caremate.dashboard: debug

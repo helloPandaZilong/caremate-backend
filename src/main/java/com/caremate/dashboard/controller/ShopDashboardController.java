@@ -22,6 +22,6 @@ public class ShopDashboardController {
 
     @GetMapping
     public ApiResponse<DashboardResponse> getDashboard() {
-        return ApiResponse.ok(shopDashboardService.getDashboard());
+        return ApiResponse.success(shopDashboardService.getDashboard());
     }
 }

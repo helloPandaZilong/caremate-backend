@@ -1,33 +1,79 @@
 package com.caremate.global.config;
 
+import com.caremate.global.security.JwtAccessDeniedHandler;
+import com.caremate.global.security.JwtAuthEntryPoint;
+import com.caremate.global.security.JwtAuthFilter;
+import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-/**
- * ⚠️ 통합 주의: 1번이 구축하는 global.config.SecurityConfig + JwtAuthenticationFilter로
- * 완전히 대체되어야 하는 임시 설정이다. 4번 모듈을 독립적으로 띄워 컨트롤러를
- * 테스트하기 위한 최소 골격만 둔다 (JWT 필터는 아직 없음).
- *
- * @PreAuthorize("hasRole('REPAIR_SHOP')") 가 동작하려면 1번이 만드는 인증 객체가
- * GrantedAuthority로 "ROLE_REPAIR_SHOP"을 부여해야 한다 — 1주차 합의 필요.
- */
+import java.util.List;
+
 @Configuration
+@EnableWebSecurity
 @EnableMethodSecurity
+@RequiredArgsConstructor
 public class SecurityConfig {
+
+    private final JwtAuthFilter jwtAuthFilter;
+    private final JwtAuthEntryPoint entryPoint;
+    private final JwtAccessDeniedHandler accessDeniedHandler;
+
+    @Bean
+    public PasswordEncoder passwordEncoder(){
+        return new BCryptPasswordEncoder();
+    }
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable())
-                .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(AbstractHttpConfigurer::disable)
+                .cors(Customizer.withDefaults())
+                .httpBasic(AbstractHttpConfigurer::disable)
+                .formLogin(AbstractHttpConfigurer::disable)
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                // 공개범위
                 .authorizeHttpRequests(auth -> auth
-                        .anyRequest().authenticated()
-                );
-        // TODO: 1번의 JwtAuthenticationFilter를 UsernamePasswordAuthenticationFilter 앞에 추가
+                        // 전체 공개 (비회원 포함)
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/insurance-products", "/api/insurance-products/**").permitAll()
+                        .requestMatchers("/api/repair-shops", "/api/repair-shops/**", "/api/admin/**").permitAll() // 개발용(admin) 임시 추가
+
+                        // 역할별 공개
+//                        .requestMatchers("/api/admin/**").hasRole("ADMIN") // 테스트중
+                        .requestMatchers("/api/shop/**").hasAnyRole("REPAIR_SHOP", "ADMIN")
+                        .requestMatchers("/api/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
+                        .requestMatchers("/api/notifications/**").hasAnyRole("CUSTOMER", "REPAIR_SHOP", "ADMIN")
+                        .anyRequest().authenticated())
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(entryPoint)
+                        .accessDeniedHandler(accessDeniedHandler))
+                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();
+    }
+
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration c = new CorsConfiguration();
+        c.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173")); // 프론트 주소
+        c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        c.setAllowedHeaders(List.of("*"));
+        c.setAllowCredentials(true);   // refresh 쿠키 주고받기 위해 필수
+        UrlBasedCorsConfigurationSource src = new UrlBasedCorsConfigurationSource();
+        src.registerCorsConfiguration("/**", c);
+        return src;
     }
 }

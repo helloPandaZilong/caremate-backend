@@ -8,13 +8,10 @@ import com.caremate.order.entity.OrderImage;
 import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.OrderStatusHistory;
 import com.caremate.order.entity.RepairOrder;
-import com.caremate.notification.event.NoShowEvent;
-import com.caremate.notification.event.OrderAcceptedEvent;
-import com.caremate.notification.event.OrderRejectedEvent;
+import com.caremate.order.event.OrderStatusChangedEvent;
 import com.caremate.order.repository.OrderImageRepository;
 import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.order.repository.RepairOrderRepository;
-import com.caremate.shop.entity.RepairShop;
 import com.caremate.shop.repository.RepairShopRepository; // cross-domain: 자점 ID 조회용 (shop 패키지 소유)
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -93,21 +90,7 @@ public class ShopOrderService {
 
     @Transactional
     public OrderStatusChangeResponse accept(Long orderId) {
-        RepairShop shop = currentShop();
-        RepairOrder order = lockOwnedOrderForUpdate(orderId, shop.getId());
-
-        guardStatus(order, OrderStatus.RECEIVED, OrderStatus.ACCEPTED);
-
-        OrderStatus previous = order.getStatus();
-        order.setStatus(OrderStatus.ACCEPTED);
-        repairOrderRepository.save(order);
-
-        recordHistory(order, previous, OrderStatus.ACCEPTED, null);
-        eventPublisher.publishEvent(new OrderAcceptedEvent(
-                order.getMemberId(), order.getId(), order.getOrderNo(),
-                shop.getShopName(), shop.getAddress(), order.getReservedVisitAt()));
-
-        return new OrderStatusChangeResponse(orderId, previous, OrderStatus.ACCEPTED);
+        return transitionStatus(orderId, OrderStatus.RECEIVED, OrderStatus.ACCEPTED, null);
     }
 
     @Transactional
@@ -122,50 +105,20 @@ public class ShopOrderService {
         order.setRejectedReason(request.reason());
         repairOrderRepository.save(order);
 
-        recordHistory(order, previous, OrderStatus.REJECTED, request.reason());
-        eventPublisher.publishEvent(new OrderRejectedEvent(
-                order.getMemberId(), order.getId(), order.getOrderNo(), request.reason()));
+        recordHistoryAndPublish(order, previous, OrderStatus.REJECTED, request.reason());
 
         return new OrderStatusChangeResponse(orderId, previous, OrderStatus.REJECTED);
     }
 
     @Transactional
     public OrderStatusChangeResponse startRepair(Long orderId) {
-        // IN_REPAIR 전이는 알림 타입(10종)에 없는 구간이라 이벤트 발행 없음
-        return transitionStatusWithoutNotification(orderId, OrderStatus.ACCEPTED, OrderStatus.IN_REPAIR, null);
+        return transitionStatus(orderId, OrderStatus.ACCEPTED, OrderStatus.IN_REPAIR, null);
     }
 
     /** PATCH /api/shop/orders/{orderId}/no-show - NoShowScheduler의 수동 보조 수단 */
     @Transactional
     public OrderStatusChangeResponse manualNoShow(Long orderId) {
-        String note = "수리점 수동 노쇼 처리";
-        RepairShop shop = currentShop();
-        RepairOrder order = lockOwnedOrderForUpdate(orderId, shop.getId());
-
-        guardStatus(order, OrderStatus.ACCEPTED, OrderStatus.NO_SHOW);
-
-        OrderStatus previous = order.getStatus();
-        order.setStatus(OrderStatus.NO_SHOW);
-        repairOrderRepository.save(order);
-
-        recordHistory(order, previous, OrderStatus.NO_SHOW, note);
-        publishNoShowEvents(order, shop);
-
-        return new OrderStatusChangeResponse(orderId, previous, OrderStatus.NO_SHOW);
-    }
-
-    /**
-     * NO_SHOW는 명세서 기준 수신 대상이 "고객·수리점" 양쪽이라, NotificationEvent 컨벤션대로
-     * 같은 데이터로 record를 두 번 publish 한다(고객 1회, 수리점 계정 1회).
-     * NoShowScheduler(시스템 처리)에서도 동일하게 호출한다.
-     */
-    private void publishNoShowEvents(RepairOrder order, RepairShop shop) {
-        eventPublisher.publishEvent(new NoShowEvent(
-                order.getMemberId(), order.getId(), order.getOrderNo(),
-                shop.getShopName(), order.getReservedVisitAt()));
-        eventPublisher.publishEvent(new NoShowEvent(
-                shop.getMemberId(), order.getId(), order.getOrderNo(),
-                shop.getShopName(), order.getReservedVisitAt()));
+        return transitionStatus(orderId, OrderStatus.ACCEPTED, OrderStatus.NO_SHOW, "수리점 수동 노쇼 처리");
     }
 
     // ------------------------------------------------------------------
@@ -173,15 +126,14 @@ public class ShopOrderService {
     // ------------------------------------------------------------------
 
     /**
-     * 알림 타입이 없는 전이 전용 공통 처리 (현재는 IN_REPAIR 전이만 해당).
+     * 공통 상태 전이 처리 (수락 / 수리시작 / 수동 노쇼 공용).
      * 1) 자점 데이터인지 + 비관적 락(SELECT ... FOR UPDATE)으로 조회
      * 2) 현재 상태가 fromStatus와 일치하는지 가드 → 불일치 시 409 INVALID_STATE_TRANSITION
      * 3) status 변경 저장
      * 4) order_status_histories INSERT (삭제/수정 금지)
-     * 알림 타입(ACCEPTED/REJECTED/NO_SHOW)이 있는 전이는 각 public 메서드에서
-     * 3번이 정의한 전용 이벤트(OrderAcceptedEvent 등)를 직접 발행한다.
+     * 5) 알림 발송용 이벤트 발행 (3번이 AFTER_COMMIT으로 구독)
      */
-    private OrderStatusChangeResponse transitionStatusWithoutNotification(Long orderId, OrderStatus fromStatus,
+    private OrderStatusChangeResponse transitionStatus(Long orderId, OrderStatus fromStatus,
                                                          OrderStatus toStatus, String note) {
         Long shopId = currentShopId();
         RepairOrder order = lockOwnedOrderForUpdate(orderId, shopId);
@@ -192,7 +144,7 @@ public class ShopOrderService {
         order.setStatus(toStatus);
         repairOrderRepository.save(order);
 
-        recordHistory(order, previous, toStatus, note);
+        recordHistoryAndPublish(order, previous, toStatus, note);
 
         return new OrderStatusChangeResponse(orderId, previous, toStatus);
     }
@@ -204,7 +156,7 @@ public class ShopOrderService {
         }
     }
 
-    private void recordHistory(RepairOrder order, OrderStatus previous, OrderStatus changed, String note) {
+    private void recordHistoryAndPublish(RepairOrder order, OrderStatus previous, OrderStatus changed, String note) {
         Long changedBy = authUtil.getCurrentMemberId();
 
         statusHistoryRepository.save(OrderStatusHistory.builder()
@@ -214,6 +166,9 @@ public class ShopOrderService {
                 .changedBy(changedBy)
                 .note(note)
                 .build());
+
+        eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                this, order.getId(), order.getMemberId(), previous, changed, note));
     }
 
     private RepairOrder lockOwnedOrderForUpdate(Long orderId, Long shopId) {
@@ -232,14 +187,10 @@ public class ShopOrderService {
     }
 
     private Long currentShopId() {
-        return currentShop().getId();
-    }
-
-    /** 알림 이벤트에 shopName/address/memberId가 필요한 전이(수락/노쇼)에서 사용 */
-    private RepairShop currentShop() {
         Long memberId = authUtil.getCurrentMemberId();
         return repairShopRepository.findByMemberId(memberId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "수리점 정보를 찾을 수 없습니다."));
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "수리점 정보를 찾을 수 없습니다."))
+                .getId();
     }
 
     private List<String> filterImages(List<OrderImage> images, OrderImage.ImageType type) {

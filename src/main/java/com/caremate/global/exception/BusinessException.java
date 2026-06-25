@@ -2,17 +2,20 @@ package com.caremate.global.exception;
 
 import lombok.Getter;
 
+// throw new ExceptionController(ErrorCode.XXX) 넘겨주는 역할
 @Getter
-public class BusinessException extends RuntimeException {
+public class BusinessException extends RuntimeException{
 
     private final ErrorCode errorCode;
 
-    public BusinessException(ErrorCode errorCode, String message) {
-        super(message);
+    public BusinessException(ErrorCode errorCode){
+        super(errorCode.getMessage());
         this.errorCode = errorCode;
     }
 
-    public BusinessException(ErrorCode errorCode) {
-        this(errorCode, errorCode.getCode());
+    // 커스텀 에러 메시지 출력시 사용
+    public BusinessException(ErrorCode errorCode, String message){
+        super(message);
+        this.errorCode = errorCode;
     }
 }

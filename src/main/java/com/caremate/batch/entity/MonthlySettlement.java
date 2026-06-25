@@ -1,0 +1,58 @@
+package com.caremate.batch.entity;
+
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Entity
+@Table(
+        name = "monthly_settlements",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"repair_shop_id", "settlement_month"})
+)
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class MonthlySettlement {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    // FK: repair_shops.id
+    @Column(name = "repair_shop_id", nullable = false)
+    private Long repairShopId;
+
+    // 연월 (예: 2026-06)
+    @Column(name = "settlement_month", nullable = false, length = 7)
+    private String settlementMonth;
+
+    // 월 누적 결제(매출) 총액 — 집계성이므로 BIGINT
+    @Column(name = "total_payment_amount", nullable = false)
+    private long totalPaymentAmount;
+
+    // 월 결제 완료 건수
+    @Column(name = "order_count", nullable = false)
+    private int orderCount;
+
+    // 월 고객 예상 환급 총합 (참고용) — 집계성이므로 BIGINT
+    @Column(name = "total_expected_refund_amount", nullable = false)
+    private long totalExpectedRefundAmount;
+
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
+    @Builder
+    public MonthlySettlement(Long repairShopId, String settlementMonth,
+                             long totalPaymentAmount, int orderCount,
+                             long totalExpectedRefundAmount, LocalDateTime createdAt) {
+        this.repairShopId = repairShopId;
+        this.settlementMonth = settlementMonth;
+        this.totalPaymentAmount = totalPaymentAmount;
+        this.orderCount = orderCount;
+        this.totalExpectedRefundAmount = totalExpectedRefundAmount;
+        this.createdAt = createdAt;
+    }
+}

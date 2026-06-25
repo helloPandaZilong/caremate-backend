@@ -1,44 +1,40 @@
 package com.caremate.global.response;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Getter;
 
-import java.time.LocalDateTime;
-
-/**
- * 공통 응답 envelope (13장 global.response 패키지).
- *
- * ⚠️ 통합 주의: 이 클래스는 1번이 global 패키지에 구축할 ApiResponse를
- * 4번 모듈을 독립적으로 개발/테스트하기 위해 임시로 둔 것이다.
- * 실제 병합 시 1번이 작성한 동일 패키지의 클래스로 대체(또는 그대로 채택)한다.
- */
 @Getter
+@JsonInclude(JsonInclude.Include.NON_NULL) // null값도 항상 표시
 public class ApiResponse<T> {
-
     private final boolean success;
     private final T data;
-    private final ApiError error;
-    private final LocalDateTime timestamp = LocalDateTime.now();
+    private final ErrorBody error;
 
-    private ApiResponse(boolean success, T data, ApiError error) {
+    private ApiResponse(boolean success, T data, ErrorBody error){
         this.success = success;
         this.data = data;
         this.error = error;
     }
 
-    public static <T> ApiResponse<T> ok(T data) {
+    // API 요청 성공시 반환 형태(데이터 있음)
+    public static <T> ApiResponse<T> success(T data){
         return new ApiResponse<>(true, data, null);
     }
-
-    public static <T> ApiResponse<T> fail(String code, String message) {
-        return new ApiResponse<>(false, null, new ApiError(code, message));
+    // API 요청 성공시 반환 형태(데이터 없음)
+    public static ApiResponse<Void> success(){
+        return new ApiResponse<>(true, null, null);
+    }
+    // API 요청 실패시 반환 형태
+    public static ApiResponse<Void> error(String code, String message) {
+        return new ApiResponse<>(false, null, new ErrorBody(code, message));
     }
 
+    // 에러 반환 형태
     @Getter
-    public static class ApiError {
+    public static class ErrorBody {
         private final String code;
         private final String message;
-
-        public ApiError(String code, String message) {
+        public ErrorBody(String code, String message) {
             this.code = code;
             this.message = message;
         }
