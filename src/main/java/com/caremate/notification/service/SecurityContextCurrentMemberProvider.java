@@ -48,6 +48,7 @@ public class SecurityContextCurrentMemberProvider implements CurrentMemberProvid
         for (String methodName : new String[]{"getMemberId", "memberId", "getId", "id"}) {
             try {
                 Method method = principal.getClass().getMethod(methodName);
+                method.setAccessible(true);
                 Object value = method.invoke(principal);
                 if (value instanceof Number number) return number.longValue();
                 if (value instanceof String s && s.matches("\\d+")) return Long.valueOf(s);
