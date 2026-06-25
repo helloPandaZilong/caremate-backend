@@ -1,11 +1,13 @@
 package com.caremate.order.scheduler;
 
+import com.caremate.notification.event.NoShowEvent;
 import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.OrderStatusHistory;
 import com.caremate.order.entity.RepairOrder;
-import com.caremate.order.event.OrderStatusChangedEvent;
 import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.order.repository.RepairOrderRepository;
+import com.caremate.shop.entity.RepairShop;
+import com.caremate.shop.repository.RepairShopRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
@@ -29,7 +31,7 @@ import java.util.List;
  * - reserved_visit_at + 2시간이 경과했는데도 IN_REPAIR로 전이되지 않은 ACCEPTED 건을
  *   10분 주기로 점검하여 NO_SHOW로 자동 전이한다.
  * - changedBy = null (시스템 처리)로 order_status_histories에 기록한다.
- * - 전이 후 OrderStatusChangedEvent를 발행해 3번이 NO_SHOW 알림을 발송하도록 한다.
+ * - 전이 후 NoShowEvent를 고객·수리점 양쪽에 발행해 3번이 NO_SHOW 알림을 발송하도록 한다.
  */
 @Slf4j
 @Component
@@ -41,6 +43,7 @@ public class NoShowScheduler {
 
     private final RepairOrderRepository repairOrderRepository;
     private final OrderStatusHistoryRepository statusHistoryRepository;
+    private final RepairShopRepository repairShopRepository;
     private final ApplicationEventPublisher eventPublisher;
 
     @Scheduled(fixedRate = FIXED_RATE_MS)
@@ -79,7 +82,17 @@ public class NoShowScheduler {
                 .note(note)
                 .build());
 
-        eventPublisher.publishEvent(new OrderStatusChangedEvent(
-                this, order.getId(), order.getMemberId(), previous, OrderStatus.NO_SHOW, note));
+        RepairShop shop = repairShopRepository.findById(order.getRepairShopId())
+                .orElse(null);
+        if (shop == null) {
+            log.warn("[NoShowScheduler] repairOrderId={}의 수리점(id={})을 찾을 수 없어 알림 발행을 건너뜁니다.",
+                    order.getId(), order.getRepairShopId());
+            return;
+        }
+
+        eventPublisher.publishEvent(new NoShowEvent(
+                order.getMemberId(), order.getId(), order.getOrderNo(), shop.getShopName(), order.getReservedVisitAt()));
+        eventPublisher.publishEvent(new NoShowEvent(
+                shop.getMemberId(), order.getId(), order.getOrderNo(), shop.getShopName(), order.getReservedVisitAt()));
     }
 }
