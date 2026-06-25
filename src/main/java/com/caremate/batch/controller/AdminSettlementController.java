@@ -1,10 +1,11 @@
 package com.caremate.batch.controller;
 
-import com.caremate.batch.dto.AdminSettlementStatsResponse;
-import com.caremate.batch.dto.AdminShopSettlementDetailResponse;
+import com.caremate.batch.dto.*;
+import com.caremate.batch.service.AdminBatchService;
 import com.caremate.batch.service.AdminSettlementService;
 import com.caremate.batch.service.AdminShopSettlementService;
 import com.caremate.global.response.ApiResponse;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -19,6 +20,7 @@ public class AdminSettlementController {
 
     private final AdminSettlementService adminSettlementService;
     private final AdminShopSettlementService adminShopSettlementService;
+    private final AdminBatchService adminBatchService;
 
     /**
      * 관리자 정산 통계
@@ -44,5 +46,18 @@ public class AdminSettlementController {
 
         return ResponseEntity.ok(ApiResponse.success(
                 adminShopSettlementService.getShopSettlements(shopId)));
+    }
+
+    /**
+     * 배치 수동 재실행
+     * POST /api/admin/settlements/batch/run
+     * - 동일 연월 SUCCESS 존재 시 SKIPPED 반환
+     */
+    @PostMapping("/batch/run")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<BatchRunResponse>> runBatch(
+            @RequestBody @Valid BatchRunRequest request) {
+
+        return ResponseEntity.ok(ApiResponse.success(adminBatchService.runBatch(request)));
     }
 }
