@@ -20,4 +20,7 @@ public enum NotificationType {
 
     // 월말 배치
     BATCH_COMPLETED,
+
+    // 수리점 가입 심사
+    REPAIR_SHOP_APPROVED,  // 관리자가 수리점 가입을 승인했을 때 수리점에 발송
 }
