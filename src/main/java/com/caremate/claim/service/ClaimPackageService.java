@@ -1,7 +1,7 @@
 package com.caremate.claim.service;
 
 import com.caremate.claim.dto.ClaimRequestResponse;
-import com.caremate.claim.entity.ClaimPackage;
+import com.caremate.claim.entity.ClaimPackageLog;
 import com.caremate.claim.repository.ClaimPackageRepository;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
@@ -21,7 +21,7 @@ import java.util.List;
  * 정산 서비스와 달리 이 트랜잭션은 독립적으로 시작된다(@Transactional).
  * 고객이 "원클릭 청구" 버튼을 눌렀을 때 컨트롤러가 직접 호출한다.
  *
- * 단계(9.5): 0)멱등 가드 → 1)CLAIM_REQUESTED → 2)패키지 생성 →
+ * 단계: 0)멱등 가드 → 1)CLAIM_REQUESTED → 2)패키지 생성 →
  * 3)PACKAGE_READY → 4)연간 누적 가산 → 5)CLAIM_COMPLETED+성공알림 → 6)실패 시 롤백+실패알림
  */
 @Slf4j
@@ -72,8 +72,8 @@ public class ClaimPackageService {
                             ctx.pgReceiptUrl(),
                             ctx.totalPaidAmount()
                     ));
-            ClaimPackage pkg = claimPackageRepository.save(
-                    ClaimPackage.builder()
+            ClaimPackageLog pkg = claimPackageRepository.save(
+                    ClaimPackageLog.builder()
                             .repairOrderId(repairOrderId)
                             .packageUrl(packageUrl)
                             .build());
@@ -107,7 +107,7 @@ public class ClaimPackageService {
         }
     }
 
-    private ClaimRequestResponse buildResponse(Long repairOrderId, String status, ClaimPackage pkg) {
+    private ClaimRequestResponse buildResponse(Long repairOrderId, String status, ClaimPackageLog pkg) {
         Long paymentId = repairOrderPort.findPaymentIdByOrder(repairOrderId);
         List<InsuranceClaim> claims = insuranceClaimRepository.findByPaymentId(paymentId);
 

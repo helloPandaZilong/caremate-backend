@@ -1,17 +1,26 @@
 package com.caremate.claim.service;
 
 /**
- * 제출 패키지 파일(PDF/zip) 생성 + S3 업로드를 추상화한 포트.
+ * 기능 C(청구하기(제출 패키지(zip) 다운로드)).
  *
- * 패키지 산출물 포맷(PDF 단일 vs zip)과 생성 라이브러리는 "착수 전 확정" 항목.
- * 라이브러리가 정해지면 구현체만 갈아끼움.
- * 구현 후보: PDF는 OpenPDF/iText/PDFBox, zip은 java.util.zip, 업로드는 글로벌 FileUploadUtil.
+ * S3에 올리지 않음.
+ * 수리리포트·결제영수증을 Thymeleaf로 HTML 렌더 →
+ * openhtmltopdf로 PDF 2개 변환 →
+ * java.util.zip으로 묶어 "zip 바이트"를 그대로 반환.
+ *
+ * 컨트롤러가 이 바이트를 HTTP 응답으로 흘려보내면 브라우저가 즉시 다운로드.
+ *
+ * 보관하지 않으므로 언제 호출해도 같은 데이터로 다시 만들 수 있음(무한 재다운로드).
  */
 public interface ClaimPackageGenerator {
 
-    /** 리포트 + 영수증을 묶어 패키지를 만들고 S3에 업로드한 뒤 URL 반환 */
-    String generateAndUpload(PackageInput input);
+    /**
+     * 리포트+영수증을 묶은 zip 바이트 생성.
+     * @return zip 파일의 바이트 (저장하지 않고 즉석 반환)
+     */
+    byte[] generateZip(PackageInput input);
 
+    // 패키지 생성에 필요한 입력 (주문 단위, 모든 보험사 공통 서류)
     record PackageInput(
             Long repairOrderId,
             String orderNo,
@@ -20,7 +29,7 @@ public interface ClaimPackageGenerator {
             int laborCost,
             int totalRepairCost,
             String troubleDescription,
-            String pgReceiptUrl,
+            String pgReceiptNo,      // 결제영수증 번호
             int totalPaidAmount
     ) {}
 }
