@@ -24,4 +24,7 @@ public interface MemberRepository extends JpaRepository<Member, Long> {
 
     // 수리점 가입 승인 관리 — 페이징 없이 전체 목록 (승인 대기 건수가 많지 않으므로 in-memory 처리)
     List<Member> findByRoleAndStatus(Role role, MemberStatus status);
+
+    // 소셜 로그인 — 제공자 + 제공자 고유 ID로 기존 연동 계정 조회
+    Optional<Member> findByProviderAndSocialId(String provider, String socialId);
 }

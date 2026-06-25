@@ -16,6 +16,7 @@ public enum ErrorCode {
     PAYMENT_AMOUNT_MISMATCH(HttpStatus.CONFLICT, "PAYMENT_AMOUNT_MISMATCH", "결제 금액이 일치하지 않습니다."),
     INSURANCE_LIMIT_EXCEEDED(HttpStatus.UNPROCESSABLE_ENTITY, "INSURANCE_LIMIT_EXCEEDED", "연간 한도/횟수를 초과했습니다."),
     PACKAGE_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "PACKAGE_GENERATION_FAILED", "청구 패키지 생성에 실패했습니다."),
+    SOCIAL_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "SOCIAL_LOGIN_FAILED", "소셜 로그인 처리 중 오류가 발생했습니다."),
     INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "서버 오류가 발생했습니다.");
 
     private final HttpStatus status;

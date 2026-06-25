@@ -37,20 +37,38 @@ public class Member {
     @Column(name = "status", nullable = false, length = 20)
     private MemberStatus status;
 
+    /**
+     * 인증 제공자. 이메일/비밀번호 가입은 "local", Google 로그인은 "google".
+     * 소셜 연동 전 기존 이메일 가입 계정은 null → linkGoogle() 호출 시 "google"로 업데이트.
+     */
+    @Column(name = "provider", length = 20)
+    private String provider;
+
+    /**
+     * 소셜 로그인 제공자의 고유 사용자 ID.
+     * Google의 경우 ID 토큰 또는 userinfo의 "sub" 클레임 값.
+     */
+    @Column(name = "social_id", length = 255)
+    private String socialId;
+
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    // provider, socialId 포함 — 기존 팩토리 메서드는 두 필드를 생략해 null로 유지
     @Builder(access = AccessLevel.PRIVATE)
-    private Member(String email, String password, String name, String phoneNumber, Role role, MemberStatus status) {
+    private Member(String email, String password, String name, String phoneNumber,
+                   Role role, MemberStatus status, String provider, String socialId) {
         this.email = email;
         this.password = password;
         this.name = name;
         this.phoneNumber = phoneNumber;
         this.role = role;
         this.status = status;
+        this.provider = provider;
+        this.socialId = socialId;
     }
 
     @PrePersist
@@ -98,6 +116,42 @@ public class Member {
                 .role(Role.ADMIN)
                 .status(MemberStatus.ACTIVE)
                 .build();
+    }
+
+    /**
+     * Google 소셜 로그인 신규 CUSTOMER 계정 생성.
+     *
+     * Google은 전화번호를 제공하지 않으므로 phoneNumber를 빈 문자열로 초기화한다.
+     * 비밀번호는 BCrypt 인코딩된 랜덤 UUID로 채워 이메일/비밀번호 로그인을 차단한다.
+     *
+     * @param email        Google 계정 이메일
+     * @param encodedPw    BCrypt 인코딩된 랜덤 UUID 비밀번호
+     * @param name         Google 프로필 표시 이름
+     * @param googleSub    Google 고유 사용자 식별자 (sub 클레임)
+     */
+    public static Member createGoogleCustomer(String email, String encodedPw,
+                                               String name, String googleSub) {
+        return Member.builder()
+                .email(email)
+                .password(encodedPw)
+                .name(name)
+                .phoneNumber("") // Google은 전화번호를 제공하지 않음
+                .role(Role.CUSTOMER)
+                .status(MemberStatus.ACTIVE)
+                .provider("google")
+                .socialId(googleSub)
+                .build();
+    }
+
+    /**
+     * 기존 이메일 계정에 Google 소셜 로그인을 연동한다.
+     * 이후 이메일/비밀번호 또는 Google 두 방법 모두로 로그인 가능.
+     *
+     * @param googleSub Google 고유 사용자 식별자 (sub 클레임)
+     */
+    public void linkGoogle(String googleSub) {
+        this.provider = "google";
+        this.socialId = googleSub;
     }
 
     public void approve() {
