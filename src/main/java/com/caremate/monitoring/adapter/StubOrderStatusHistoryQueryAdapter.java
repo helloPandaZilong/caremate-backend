@@ -15,6 +15,7 @@ import java.util.Optional;
  */
 @Slf4j
 @Component
+//@Profile("stub")
 public class StubOrderStatusHistoryQueryAdapter implements OrderStatusHistoryQueryPort {
 
     @Override

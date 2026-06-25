@@ -74,7 +74,7 @@ public class PaymentCancelService {
         //    이 시점은 연간 누적 가산 전이므로 카운터 보정 불필요
         insuranceClaimRepository.findByPaymentId(paymentId)
                 .forEach(claim -> {
-                    claim.void_();
+//                    claim.void_();
                     insuranceClaimRepository.save(claim);
                 });
 
