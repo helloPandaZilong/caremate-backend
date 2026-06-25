@@ -1,9 +1,7 @@
 package com.caremate.batch.controller;
 
 import com.caremate.batch.dto.*;
-import com.caremate.batch.service.AdminBatchService;
-import com.caremate.batch.service.AdminSettlementService;
-import com.caremate.batch.service.AdminShopSettlementService;
+import com.caremate.batch.service.*;
 import com.caremate.global.response.ApiResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -21,6 +19,7 @@ public class AdminSettlementController {
     private final AdminSettlementService adminSettlementService;
     private final AdminShopSettlementService adminShopSettlementService;
     private final AdminBatchService adminBatchService;
+    private final AdminBatchLogService adminBatchLogService;
 
     /**
      * 관리자 정산 통계
@@ -51,7 +50,6 @@ public class AdminSettlementController {
     /**
      * 배치 수동 재실행
      * POST /api/admin/settlements/batch/run
-     * - 동일 연월 SUCCESS 존재 시 SKIPPED 반환
      */
     @PostMapping("/batch/run")
     @PreAuthorize("hasRole('ADMIN')")
@@ -59,5 +57,16 @@ public class AdminSettlementController {
             @RequestBody @Valid BatchRunRequest request) {
 
         return ResponseEntity.ok(ApiResponse.success(adminBatchService.runBatch(request)));
+    }
+
+    /**
+     * 배치 실행 로그 조회
+     * GET /api/admin/settlements/batch/logs
+     */
+    @GetMapping("/batch/logs")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<List<BatchExecutionLogResponse>>> getBatchLogs() {
+
+        return ResponseEntity.ok(ApiResponse.success(adminBatchLogService.getBatchLogs()));
     }
 }
