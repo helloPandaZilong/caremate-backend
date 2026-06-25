@@ -9,6 +9,10 @@ import com.caremate.settlement.service.InsuranceClaimQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -28,6 +32,8 @@ import java.util.List;
  *   GET  /api/customer/repair-orders/{orderId}/insurance-claims   결제 후 예상 보험금 내역 조회
  *   POST /api/customer/repair-orders/{orderId}/claim-request      결제 후 보험 제출용 서류 청구하기 + 패키지 zip 다운로드
  *   GET  /api/customer/insurance-claims/{claimId}/submission-link 결제 후 제출 사이트 링크 조회
+ *
+ *   GET /api/customer/insurance-claims?page=0&size=20 내 청구 내역 목록
  */
 @RestController
 @RequiredArgsConstructor
@@ -37,7 +43,7 @@ public class InsuranceClaimController {
     private final PaymentService paymentService;
 
     private final ClaimPackageService claimPackageService;
-    private final InsuranceClaimQueryService queryService;
+    private final InsuranceClaimQueryService insuranceClaimQueryService;
 
     /**
      * 결제 후 예상 보험금 내역 조회 (결제 완료 후 산출된 CALCULATED 청구들).
@@ -45,7 +51,7 @@ public class InsuranceClaimController {
     @GetMapping("/api/customer/repair-orders/{orderId}/insurance-claims")
     public ApiResponse<List<InsuranceClaimResponse>> getClaimsByOrder(@PathVariable Long orderId) {
         Long paymentId = paymentService.getPaymentIdByOrderId(orderId);
-        return ApiResponse.success(queryService.getClaimsByPayment(paymentId));
+        return ApiResponse.success(insuranceClaimQueryService.getClaimsByPayment(paymentId));
     }
 
     /**
@@ -74,6 +80,20 @@ public class InsuranceClaimController {
     /** 결제 후 보험사 제출 사이트 링크 조회. */
     @GetMapping("/api/customer/insurance-claims/{claimId}/submission-link")
     public ApiResponse<SubmissionLinkResponse> getSubmissionLink(@PathVariable Long claimId) {
-        return ApiResponse.success(queryService.getSubmissionLink(claimId));
+        return ApiResponse.success(insuranceClaimQueryService.getSubmissionLink(claimId));
+    }
+
+
+    /**
+     * 내 청구 내역 목록
+     * GET /api/customer/insurance-claims?page=0&size=20
+     */
+    @GetMapping("/api/customer/insurance-claims")
+    public ResponseEntity<ApiResponse<Page<InsuranceClaimResponse>>> getMyClaims(
+            @AuthenticationPrincipal Long memberId,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+
+        return ResponseEntity.ok(ApiResponse.success(
+                insuranceClaimQueryService.getMyClaimsPage(memberId, pageable)));
     }
 }
