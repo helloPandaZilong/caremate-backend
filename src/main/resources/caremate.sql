@@ -9,7 +9,6 @@
 DROP DATABASE caremate;
 CREATE DATABASE caremate DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE caremate;
-
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- -------------------------------------------------------------
@@ -356,3 +355,14 @@ VALUES
  100000, 200000, 2,
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'KB국민카드 챗봇', 'KB국민카드 전용 월 990원', NOW());
+ 
+ -- ============================================================
+
+-- =========================================================
+
+
+use caremate;
+select *
+from members;
+
+commit;

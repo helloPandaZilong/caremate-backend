@@ -4,8 +4,9 @@ import com.caremate.notification.config.SseConfig;
 import com.caremate.notification.domain.Notification;
 import com.caremate.notification.dto.SsePayload;
 import com.caremate.notification.repository.NotificationRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+// Spring Boot 4.x → Jackson 3.x 사용, 패키지가 tools.jackson 으로 이동됨
+// Jackson 3.x에서 JacksonException은 RuntimeException(unchecked)으로 변경됨
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -166,7 +167,8 @@ public class SseEmitterService {
     private String toJson(SsePayload payload) {
         try {
             return objectMapper.writeValueAsString(payload);
-        } catch (JsonProcessingException e) {
+        } catch (Exception e) {
+            // Jackson 3.x에서 JacksonException은 unchecked이므로 Exception으로 포괄 처리
             throw new IllegalStateException("SSE payload serialization failed", e);
         }
     }
