@@ -210,7 +210,8 @@ public class ShopOrderService {
     private OrderListItemResponse toListItem(RepairOrder o) {
         return new OrderListItemResponse(
                 o.getId(), o.getOrderNo(), resolveCustomerName(o.getMemberId()),
-                o.getStatus(), o.getReservedVisitAt(), o.getCreatedAt()
+                o.getStatus(), o.getReservedVisitAt(), o.getCreatedAt(),
+                o.getDamageDescription()
         );
     }
 
