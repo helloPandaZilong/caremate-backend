@@ -70,13 +70,10 @@ public class PaymentCancelService {
         log.info("[결제 취소] paymentId={}, orderId={}, amount={}",
                 paymentId, order.getId(), payment.getTotalPaidAmount());
 
-        // 7. insurance_claims 무효화 (status=CALCULATED 건 삭제 또는 VOID 처리)
+        // 7. insurance_claims 무효화 — CALCULATED 상태 청구 건 삭제
         //    이 시점은 연간 누적 가산 전이므로 카운터 보정 불필요
-        insuranceClaimRepository.findByPaymentId(paymentId)
-                .forEach(claim -> {
-//                    claim.void_();
-                    insuranceClaimRepository.save(claim);
-                });
+        insuranceClaimRepository.deleteAll(
+                insuranceClaimRepository.findByPaymentId(paymentId));
 
         // 8. payments.expected_refund_amount → 0 복원
         payment.resetExpectedRefundAmount();
