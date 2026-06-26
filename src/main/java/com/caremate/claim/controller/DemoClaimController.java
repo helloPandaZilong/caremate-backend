@@ -52,7 +52,7 @@ public class DemoClaimController {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("application/zip"));
         headers.setContentDisposition(ContentDisposition.attachment()
-                .filename("청구패키지_demo.zip", StandardCharsets.UTF_8)
+                .filename("보험청구패키지.zip", StandardCharsets.UTF_8)
                 .build());
 
         return ResponseEntity.ok()
