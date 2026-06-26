@@ -20,10 +20,10 @@ public class InsuranceProduct {
     private String productName;
 
     @Column(name = "provider_type", nullable = false, length = 20)
-    private String providerType;      // TELECOM / CARD
+    private String providerType;   // TELECOM / CARD
 
     @Column(name = "provider_name", nullable = false, length = 100)
-    private String providerName;
+    private String providerName;   // 예: KT, 하나카드
 
     @Column(name = "billing_cycle_months", nullable = false)
     private Integer billingCycleMonths;
@@ -55,9 +55,11 @@ public class InsuranceProduct {
     @Column(name = "min_self_pay_amount", nullable = false)
     private Integer minSelfPayAmount;
 
+    /** 제출 채널 종류: WEBSITE(URL) / KAKAO(챗봇) */
     @Column(name = "claim_channel_type", nullable = false, length = 20)
     private String claimChannelType;  // WEBSITE / KAKAO
 
+    /** WEBSITE면 제출 URL, KAKAO면 챗봇 채널명 */
     @Column(name = "claim_channel_value", nullable = false, length = 255)
     private String claimChannelValue;
 

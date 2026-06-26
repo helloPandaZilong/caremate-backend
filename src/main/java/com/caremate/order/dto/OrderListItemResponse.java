@@ -10,6 +10,7 @@ public record OrderListItemResponse(
         String customerName,
         OrderStatus status,
         LocalDateTime reservedVisitAt,
-        LocalDateTime createdAt
+        LocalDateTime createdAt,
+        String damageDescription
 ) {
 }

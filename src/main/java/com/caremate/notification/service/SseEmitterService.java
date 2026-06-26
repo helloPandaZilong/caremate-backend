@@ -15,6 +15,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -32,18 +33,18 @@ public class SseEmitterService {
 
     private final SseEmitterRepository emitterRepository;
     private final NotificationRepository notificationRepository;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final ThreadPoolTaskScheduler heartbeatScheduler;
 
     private ScheduledFuture<?> heartbeatTask;
 
     public SseEmitterService(SseEmitterRepository emitterRepository,
                              NotificationRepository notificationRepository,
-                             ObjectMapper objectMapper,
+                             JsonMapper jsonMapper,
                              @Qualifier("sseHeartbeatScheduler") ThreadPoolTaskScheduler heartbeatScheduler) {
         this.emitterRepository = emitterRepository;
         this.notificationRepository = notificationRepository;
-        this.objectMapper = objectMapper;
+        this.jsonMapper = jsonMapper;
         this.heartbeatScheduler = heartbeatScheduler;
     }
 
@@ -166,7 +167,7 @@ public class SseEmitterService {
 
     private String toJson(SsePayload payload) {
         try {
-            return objectMapper.writeValueAsString(payload);
+            return jsonMapper.writeValueAsString(payload);
         } catch (Exception e) {
             // Jackson 3.x에서 JacksonException은 unchecked이므로 Exception으로 포괄 처리
             throw new IllegalStateException("SSE payload serialization failed", e);

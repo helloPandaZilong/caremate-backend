@@ -51,6 +51,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/insurance-products", "/api/insurance-products/**").permitAll()
                         .requestMatchers("/api/repair-shops", "/api/repair-shops/**", "/api/admin/**").permitAll() // 개발용(admin) 임시 추가
+                        .requestMatchers("/api/demo/**").permitAll() // 패키지 청구 중간발표 시연용(demo) 임시
 
                         // 역할별 공개
 //                        .requestMatchers("/api/admin/**").hasRole("ADMIN") // 테스트중
