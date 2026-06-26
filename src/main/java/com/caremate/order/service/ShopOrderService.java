@@ -12,6 +12,7 @@ import com.caremate.order.event.OrderStatusChangedEvent;
 import com.caremate.order.repository.OrderImageRepository;
 import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.order.repository.RepairOrderRepository;
+import com.caremate.member.repository.MemberRepository;
 import com.caremate.shop.repository.RepairShopRepository; // cross-domain: 자점 ID 조회용 (shop 패키지 소유)
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -33,6 +34,7 @@ public class ShopOrderService {
     private final OrderImageRepository orderImageRepository;
     private final OrderStatusHistoryRepository statusHistoryRepository;
     private final RepairShopRepository repairShopRepository;
+    private final MemberRepository memberRepository;
     private final AuthUtil authUtil;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -121,6 +123,11 @@ public class ShopOrderService {
         return transitionStatus(orderId, OrderStatus.ACCEPTED, OrderStatus.NO_SHOW, "수리점 수동 노쇼 처리");
     }
 
+    @Transactional
+    public OrderStatusChangeResponse completeRepair(Long orderId) {
+        return transitionStatus(orderId, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_DONE, null);
+    }
+
     // ------------------------------------------------------------------
     // 내부 공통 로직
     // ------------------------------------------------------------------
@@ -203,17 +210,14 @@ public class ShopOrderService {
     private OrderListItemResponse toListItem(RepairOrder o) {
         return new OrderListItemResponse(
                 o.getId(), o.getOrderNo(), resolveCustomerName(o.getMemberId()),
-                o.getStatus(), o.getReservedVisitAt(), o.getCreatedAt()
+                o.getStatus(), o.getReservedVisitAt(), o.getCreatedAt(),
+                o.getDamageDescription()
         );
     }
 
-    /**
-     * ⚠️ 통합 주의: 고객 이름은 members 테이블(1번 소유)에 있다.
-     * 현재는 JPA cross-domain join 없이 임시 placeholder를 반환한다.
-     * 실제로는 MyBatis 조인(대시보드처럼) 또는 1번이 제공하는 MemberQueryService를
-     * 호출하는 방식으로 1주차에 합의 후 교체해야 한다.
-     */
     private String resolveCustomerName(Long memberId) {
-        return "고객#" + memberId;
+        return memberRepository.findById(memberId)
+                .map(m -> m.getName())
+                .orElse("고객#" + memberId);
     }
 }

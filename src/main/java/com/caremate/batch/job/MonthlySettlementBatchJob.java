@@ -11,7 +11,6 @@ import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
 import com.caremate.settlement.entity.InsuranceClaim;
 import com.caremate.settlement.repository.InsuranceClaimRepository;
-import com.caremate.shop.entity.RepairShop;
 import com.caremate.shop.repository.RepairShopRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -155,9 +154,14 @@ public class MonthlySettlementBatchJob {
         payments.forEach(payment -> {
             List<InsuranceClaim> claims = insuranceClaimRepository.findByPaymentId(payment.getId());
             claims.forEach(claim -> {
-                if (!"VOID".equals(claim.getStatus())) {
-                    // CALCULATED 또는 PACKAGE_READY → SETTLED
-                    insuranceClaimRepository.save(toSettled(claim));
+                if (claim.getStatus() == InsuranceClaim.ClaimStatus.PACKAGE_READY) {
+                    claim.markSettled();
+                    insuranceClaimRepository.save(claim);
+                } else if (claim.getStatus() == InsuranceClaim.ClaimStatus.CALCULATED) {
+                    // PACKAGE_READY 거치지 않은 건도 집계 대상이면 SETTLED 처리
+                    claim.markPackageReady();
+                    claim.markSettled();
+                    insuranceClaimRepository.save(claim);
                 }
             });
         });
@@ -176,23 +180,6 @@ public class MonthlySettlementBatchJob {
                 repairShopId, orderCount, totalPaymentAmount);
 
         return totalPaymentAmount;
-    }
-
-    /**
-     * InsuranceClaim 상태를 SETTLED로 변경한 새 객체 반환
-     * (InsuranceClaim에 setter 없으므로 Builder로 재생성 — 5번 엔티티 교체 시 수정)
-     */
-    private InsuranceClaim toSettled(InsuranceClaim claim) {
-        return InsuranceClaim.builder()
-                .paymentId(claim.getPaymentId())
-                .memberInsurancePolicyId(claim.getMemberInsurancePolicyId())
-                .claimOrder(claim.getClaimOrder())
-                .baseAmount(claim.getBaseAmount())
-                .expectedAmount(claim.getExpectedAmount())
-                .status("SETTLED")
-                .claimMonth(claim.getClaimMonth())
-                .createdAt(claim.getCreatedAt())
-                .build();
     }
 
     /**
