@@ -22,6 +22,8 @@ CREATE TABLE members (
     phone      VARCHAR(20)  NOT NULL,
     role       VARCHAR(20)  NOT NULL COMMENT 'CUSTOMER / REPAIR_SHOP / ADMIN',
     status     VARCHAR(20)  NOT NULL COMMENT 'ACTIVE / INACTIVE',
+    provider     VARCHAR(20),                -- 추가됨
+    social_id    VARCHAR(255),               -- 추가됨
     created_at DATETIME     NOT NULL,
     updated_at DATETIME     NOT NULL,
     PRIMARY KEY (id),
