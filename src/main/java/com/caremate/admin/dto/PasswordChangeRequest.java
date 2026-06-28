@@ -22,5 +22,6 @@ public record PasswordChangeRequest(
 
         /** 새 비밀번호 확인 — newPassword와 반드시 일치해야 함 */
         @NotBlank(message = "비밀번호 확인을 입력해주세요.")
+        @Size(min=8, max=64)
         String newPasswordConfirm
 ) {}
