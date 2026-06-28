@@ -26,7 +26,7 @@ spring:
 
   mongodb:
     uri: ${MONGO_URI}
-    database: caremate_audit
+    database: ${MONGO_DATABASE:caremate_audit}
 
   servlet:
     multipart:
