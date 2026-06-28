@@ -15,8 +15,6 @@ import java.math.BigDecimal;
  *  - insurance_products 에서: 상품명·제공사·보장한도·자기부담 조건·제출 채널
  *    (insurance_claims.memberInsurancePolicyId → policy.insuranceProductId → product)
  *
- * 제출 링크(claimChannelValue)는 여기 넣지 않는다.
- * 제출은 청구 후 버튼을 눌렀을 때 submission-link API 로 따로 조회한다.
  */
 @Getter
 @Builder
@@ -41,6 +39,9 @@ public class ClaimEstimateResponse {
     private final Integer minSelfPayAmount;    // 최소 자부담(RATE)
     private final String claimChannelType;     // WEBSITE / KAKAO (버튼 라벨 분기용)
 
+    private final String claimChannelValue;    // 제출 링크(WEBSITE면 URL, KAKAO면 채널명).
+    // 제출 버튼이 활성(status != CALCULATED)이면 바로 이동에 사용.
+
     /**
      * claim + product 를 합쳐 응답 생성.
      *
@@ -64,6 +65,7 @@ public class ClaimEstimateResponse {
                 .selfPayRate(product.getSelfPayRate())
                 .minSelfPayAmount(product.getMinSelfPayAmount())
                 .claimChannelType(product.getClaimChannelType())
+                .claimChannelValue(product.getClaimChannelValue())
                 .build();
     }
 }
