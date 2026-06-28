@@ -81,8 +81,6 @@ public class PaymentCancelService {
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 this, order.getId(), memberId, previousStatus, OrderStatus.REPAIR_DONE, null));
 
-        log.info("[결제 취소 완료] paymentId={}, orderId={} → REPAIR_DONE 롤백", paymentId, order.getId());
-
         return PaymentCancelResponse.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())

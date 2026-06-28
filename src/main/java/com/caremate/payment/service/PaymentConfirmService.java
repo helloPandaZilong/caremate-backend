@@ -44,7 +44,6 @@ public class PaymentConfirmService {
         if (paymentRepository.existsByRepairOrderId(orderId)) {
             Payment existing = paymentRepository.findByRepairOrderId(orderId)
                     .orElseThrow(() -> new BusinessException(ErrorCode.INTERNAL_ERROR));
-            log.info("[결제 승인] 이미 처리된 주문 — orderId={}, paymentId={}", orderId, existing.getId());
             return buildResponse(existing, List.of());
         }
 
@@ -104,9 +103,6 @@ public class PaymentConfirmService {
 
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 this, orderId, memberId, previousStatus, OrderStatus.PAYMENT_COMPLETED, null));
-
-        log.info("[결제 승인 완료] orderId={}, paymentId={}, expectedRefund={}",
-                orderId, payment.getId(), result.getTotalExpectedRefundAmount());
 
         return buildResponse(payment, result.getClaimResults());
     }
