@@ -24,13 +24,17 @@ import java.util.List;
  * 청구 패키지 서비스
  *
  * "보험 제출용 서류 청구하기" 버튼 한 번으로 처리.
+ *
  * UI 화면 흐름:
  * 경고창(환불 불가 + 다운로드 안내) → 확인 → 이 서비스 호출 → zip 다운로드.
  *
  * 다운로드는 무한, 1회성 작업은 멱등 가드.
  * zip(PDF 2개)은 즉석 생성해 항상 반환 → 몇 번을 눌러도 다운로드 가능
  *
- * 상태 전이(CLAIM_REQUESTED→CLAIM_COMPLETED, PACKAGE_READY),
+ * 상태 전이
+ * 주문: PAYMENT_COMPLETED -> CLAIM_REQUESTED → CLAIM_COMPLETED
+ * 보험청구: CALCULATED -> PACKAGE_READY
+ *
  * 연간 누적 가산은
  * claim_packages_log 가 없을 때(=최초 1회)만 수행
  * 로그가 이미 있으면 위 1회성 작업은 건너뛰고 zip만 다시 만들어 반환

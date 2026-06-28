@@ -28,7 +28,7 @@ import java.util.List;
  *
  * 정산 엔진 구현체.
  *
- * 입력 조회 → 환급액 계산 , 올해 누적 조회 → insurance_claims 저장 → 예상 환급액 합계 계산 -> 엔진 로그 기록
+ * 입력 조회 → 환급액 계산, 올해 누적 조회 → insurance_claims 저장 → 예상 환급액 합계 계산 -> 엔진 로그 기록
  *
  * SettlementEngine.execute(orderId, paymentId) 를 구현.
  * (payment)의 결제 승인 콜백 @Transactional "안에서" 호출되며,
@@ -147,7 +147,8 @@ public class SettlementEngineImpl implements SettlementEngine {
         try {
             return objectMapper.readValue(json, new TypeReference<List<InsuranceSnapshotItem>>() {});
         } catch (Exception e) {
-            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "insurance_snapshot 파싱 실패");
+            log.error("JSON 파싱 에러: {}", e.getMessage());
+            throw new BusinessException(ErrorCode.INTERNAL_ERROR, "insurance_snapshot JSON 파싱 실패");
         }
     }
 
