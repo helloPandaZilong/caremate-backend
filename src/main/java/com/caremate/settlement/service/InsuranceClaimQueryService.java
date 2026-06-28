@@ -38,7 +38,7 @@ public class InsuranceClaimQueryService {
     /**
      * 결제 후 예상 보험금 내역 조회 (보험 상품 정보 포함).
      *
-     * 각 claim 의 보험 상품 정보를 함께 내려, 화면이 제공사명·보장한도·자기부담 조건까지 풍부하게 구성할 수 있게 한다.
+     * 각 claim 의 보험 상품 정보를 함께 내려, 화면이 제공사명·보장한도·자기부담 조건까지 풍부하게 구성.
      * claim → memberInsurancePolicyId → policy.insuranceProductId → product
      */
     public List<ClaimEstimateResponse> getClaimEstimatesByPayment(Long paymentId) {
@@ -64,7 +64,10 @@ public class InsuranceClaimQueryService {
                         "보험 상품 없음: " + policy.getInsuranceProductId()));
     }
 
-    /** 결제 후 보험사 제출 사이트 링크 조회 */
+    /**
+     *  미사용
+     *  결제 후 보험사 제출 사이트 링크 조회
+     */
     public SubmissionLinkResponse getSubmissionLink(Long claimId) {
         InsuranceClaim claim = insuranceClaimRepository.findById(claimId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "청구 내역 없음: " + claimId));
