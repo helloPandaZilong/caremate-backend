@@ -1,14 +1,14 @@
 package com.caremate.order.repository;
 
-import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.RepairOrder;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+
+import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.Lock;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -17,34 +17,30 @@ import java.util.Optional;
 
 public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> {
 
-    /**
-     * 접수 목록 필터 검색 (status, date는 선택값).
-     * GET /api/shop/orders?status=&date=&page=&size=
-     */
-    @Query("""
-            SELECT o FROM RepairOrder o
-            WHERE o.repairShopId = :shopId
-              AND (:status IS NULL OR o.status = :status)
-              AND (:date IS NULL OR FUNCTION('DATE', o.reservedVisitAt) = :date)
-            ORDER BY o.createdAt DESC
-            """)
-    Page<RepairOrder> searchByShop(@Param("shopId") Long shopId,
-                                    @Param("status") OrderStatus status,
-                                    @Param("date") LocalDate date,
-                                    Pageable pageable);
+    Page<RepairOrder> findAllByMemberIdOrderByCreatedAtDesc(Long memberId, Pageable pageable);
 
-    /** 자점 데이터만 접근 가능 - 단순 조회용 */
+    Optional<RepairOrder> findByIdAndMemberId(Long id, Long memberId);
+
+    @Query("select o from RepairOrder o where o.memberId = :memberId and o.status in :statuses")
+    List<RepairOrder> findInProgressByMember(@Param("memberId") Long memberId,
+                                             @Param("statuses") java.util.Collection<String> statuses);
+
+    boolean existsByOrderNo(String orderNo);
+
     Optional<RepairOrder> findByIdAndRepairShopId(Long id, Long repairShopId);
 
-    /**
-     * 상태 전이 시 사용. repair_orders 테이블에 version 컬럼이 없어 낙관적 락(@Version)을
-     * 쓸 수 없으므로, 비관적 락(SELECT ... FOR UPDATE)으로 동시 수정을 방지한다.
-     * (동시 수정 시 락 대기/타임아웃 → 409 INVALID_STATE_TRANSITION)
-     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT o FROM RepairOrder o WHERE o.id = :id AND o.repairShopId = :shopId")
+    @Query("select o from RepairOrder o where o.id = :id and o.repairShopId = :shopId")
     Optional<RepairOrder> findByIdAndRepairShopIdForUpdate(@Param("id") Long id, @Param("shopId") Long shopId);
 
-    /** NoShowScheduler 대상: ACCEPTED 상태이면서 reserved_visit_at 가 threshold 이전(=2시간 경과)인 건 */
-    List<RepairOrder> findByStatusAndReservedVisitAtBefore(OrderStatus status, LocalDateTime threshold);
+    @Query("select o from RepairOrder o where o.repairShopId = :shopId" +
+           " and (:status is null or o.status = :status)" +
+           " and (:date is null or cast(o.createdAt as localdate) = :date)" +
+           " order by o.createdAt desc")
+    Page<RepairOrder> searchByShop(@Param("shopId") Long shopId,
+                                   @Param("status") String status,
+                                   @Param("date") LocalDate date,
+                                   Pageable pageable);
+
+    List<RepairOrder> findByStatusAndReservedVisitAtBefore(String status, LocalDateTime threshold);
 }

@@ -13,7 +13,7 @@ import com.caremate.order.repository.OrderImageRepository;
 import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.order.repository.RepairOrderRepository;
 import com.caremate.member.repository.MemberRepository;
-import com.caremate.shop.repository.RepairShopRepository; // cross-domain: 자점 ID 조회용 (shop 패키지 소유)
+import com.caremate.shop.repository.RepairShopRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -38,12 +38,8 @@ public class ShopOrderService {
     private final AuthUtil authUtil;
     private final ApplicationEventPublisher eventPublisher;
 
-    // ------------------------------------------------------------------
-    // 조회 (2주차)
-    // ------------------------------------------------------------------
-
     @Transactional(readOnly = true)
-    public Page<OrderListItemResponse> getOrders(OrderStatus status, LocalDate date, Pageable pageable) {
+    public Page<OrderListItemResponse> getOrders(String status, LocalDate date, Pageable pageable) {
         Long shopId = currentShopId();
         return repairOrderRepository.searchByShop(shopId, status, date, pageable)
                 .map(this::toListItem);
@@ -54,9 +50,9 @@ public class ShopOrderService {
         Long shopId = currentShopId();
         RepairOrder order = findOwnedOrder(orderId, shopId);
 
-        List<OrderImage> images = orderImageRepository.findByRepairOrderId(orderId);
-        List<String> beforeUrls = filterImages(images, OrderImage.ImageType.BEFORE_REPAIR);
-        List<String> afterUrls = filterImages(images, OrderImage.ImageType.AFTER_REPAIR);
+        List<OrderImage> images = orderImageRepository.findAllByRepairOrderId(orderId);
+        List<String> beforeUrls = filterImages(images, OrderImage.TYPE_BEFORE_REPAIR);
+        List<String> afterUrls = filterImages(images, OrderImage.TYPE_AFTER_REPAIR);
 
         return new OrderDetailResponse(
                 order.getId(),
@@ -77,18 +73,14 @@ public class ShopOrderService {
     @Transactional(readOnly = true)
     public List<StatusHistoryItemResponse> getStatusHistories(Long orderId) {
         Long shopId = currentShopId();
-        findOwnedOrder(orderId, shopId); // 자점 데이터 접근 권한 확인
+        findOwnedOrder(orderId, shopId);
 
-        return statusHistoryRepository.findByRepairOrderIdOrderByChangedAtAsc(orderId).stream()
+        return statusHistoryRepository.findAllByRepairOrderIdOrderByChangedAtAsc(orderId).stream()
                 .map(h -> new StatusHistoryItemResponse(
                         h.getPreviousStatus(), h.getChangedStatus(), h.getChangedBy(), h.getNote(), h.getChangedAt()
                 ))
                 .collect(Collectors.toList());
     }
-
-    // ------------------------------------------------------------------
-    // 상태 전이 (3주차)
-    // ------------------------------------------------------------------
 
     @Transactional
     public OrderStatusChangeResponse accept(Long orderId) {
@@ -102,9 +94,8 @@ public class ShopOrderService {
 
         guardStatus(order, OrderStatus.RECEIVED, OrderStatus.REJECTED);
 
-        OrderStatus previous = order.getStatus();
-        order.setStatus(OrderStatus.REJECTED);
-        order.setRejectedReason(request.reason());
+        String previous = order.getStatus();
+        order.reject(OrderStatus.REJECTED, request.reason());
         repairOrderRepository.save(order);
 
         recordHistoryAndPublish(order, previous, OrderStatus.REJECTED, request.reason());
@@ -117,7 +108,6 @@ public class ShopOrderService {
         return transitionStatus(orderId, OrderStatus.ACCEPTED, OrderStatus.IN_REPAIR, null);
     }
 
-    /** PATCH /api/shop/orders/{orderId}/no-show - NoShowScheduler의 수동 보조 수단 */
     @Transactional
     public OrderStatusChangeResponse manualNoShow(Long orderId) {
         return transitionStatus(orderId, OrderStatus.ACCEPTED, OrderStatus.NO_SHOW, "수리점 수동 노쇼 처리");
@@ -128,27 +118,15 @@ public class ShopOrderService {
         return transitionStatus(orderId, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_DONE, null);
     }
 
-    // ------------------------------------------------------------------
-    // 내부 공통 로직
-    // ------------------------------------------------------------------
-
-    /**
-     * 공통 상태 전이 처리 (수락 / 수리시작 / 수동 노쇼 공용).
-     * 1) 자점 데이터인지 + 비관적 락(SELECT ... FOR UPDATE)으로 조회
-     * 2) 현재 상태가 fromStatus와 일치하는지 가드 → 불일치 시 409 INVALID_STATE_TRANSITION
-     * 3) status 변경 저장
-     * 4) order_status_histories INSERT (삭제/수정 금지)
-     * 5) 알림 발송용 이벤트 발행 (3번이 AFTER_COMMIT으로 구독)
-     */
-    private OrderStatusChangeResponse transitionStatus(Long orderId, OrderStatus fromStatus,
-                                                         OrderStatus toStatus, String note) {
+    private OrderStatusChangeResponse transitionStatus(Long orderId, String fromStatus,
+                                                         String toStatus, String note) {
         Long shopId = currentShopId();
         RepairOrder order = lockOwnedOrderForUpdate(orderId, shopId);
 
         guardStatus(order, fromStatus, toStatus);
 
-        OrderStatus previous = order.getStatus();
-        order.setStatus(toStatus);
+        String previous = order.getStatus();
+        order.changeStatus(toStatus);
         repairOrderRepository.save(order);
 
         recordHistoryAndPublish(order, previous, toStatus, note);
@@ -156,14 +134,14 @@ public class ShopOrderService {
         return new OrderStatusChangeResponse(orderId, previous, toStatus);
     }
 
-    private void guardStatus(RepairOrder order, OrderStatus expected, OrderStatus target) {
-        if (order.getStatus() != expected) {
+    private void guardStatus(RepairOrder order, String expected, String target) {
+        if (!expected.equals(order.getStatus())) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     String.format("현재 상태(%s)에서 %s로 전이할 수 없습니다.", order.getStatus(), target));
         }
     }
 
-    private void recordHistoryAndPublish(RepairOrder order, OrderStatus previous, OrderStatus changed, String note) {
+    private void recordHistoryAndPublish(RepairOrder order, String previous, String changed, String note) {
         Long changedBy = authUtil.getCurrentMemberId();
 
         statusHistoryRepository.save(OrderStatusHistory.builder()
@@ -200,9 +178,9 @@ public class ShopOrderService {
                 .getId();
     }
 
-    private List<String> filterImages(List<OrderImage> images, OrderImage.ImageType type) {
+    private List<String> filterImages(List<OrderImage> images, String type) {
         return images.stream()
-                .filter(i -> i.getImageType() == type)
+                .filter(i -> type.equals(i.getImageType()))
                 .map(OrderImage::getImageUrl)
                 .collect(Collectors.toList());
     }

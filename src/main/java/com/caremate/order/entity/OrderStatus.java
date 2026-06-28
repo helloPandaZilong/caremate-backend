@@ -1,23 +1,29 @@
 package com.caremate.order.entity;
 
+import java.util.Set;
+
 /**
- * repair_orders.status (9종) - 케어메이트_5조.md 14.1 기준
- *
- * RECEIVED → ACCEPTED → IN_REPAIR → REPAIR_DONE → PAYMENT_COMPLETED
- *    ↘ REJECTED      ↘ NO_SHOW         → CLAIM_REQUESTED → CLAIM_COMPLETED
- *
- * 4번이 직접 전이시키는 구간: RECEIVED→ACCEPTED/REJECTED, ACCEPTED→IN_REPAIR/NO_SHOW
- * 그 이후(REPAIR_DONE~CLAIM_COMPLETED)는 다른 담당자(2,5,6번) 영역이므로 이 모듈에서는
- * 읽기/표시 용도로만 사용한다.
+ * 상태 9종 (ERD 14.1 참조).
  */
-public enum OrderStatus {
-    RECEIVED,
-    ACCEPTED,
-    REJECTED,
-    NO_SHOW,
-    IN_REPAIR,
-    REPAIR_DONE,
-    PAYMENT_COMPLETED,
-    CLAIM_REQUESTED,
-    CLAIM_COMPLETED
+public final class OrderStatus {
+    public static final String RECEIVED          = "RECEIVED";
+    public static final String ACCEPTED          = "ACCEPTED";
+    public static final String IN_REPAIR         = "IN_REPAIR";
+    public static final String REPAIR_DONE       = "REPAIR_DONE";
+    public static final String RECEIPT_UPLOADED  = "RECEIPT_UPLOADED";
+    public static final String CLAIM_REQUESTED   = "CLAIM_REQUESTED";
+    public static final String CLAIM_COMPLETED   = "CLAIM_COMPLETED";
+    public static final String REJECTED          = "REJECTED";
+    public static final String NO_SHOW           = "NO_SHOW";
+    public static final String CANCELED          = "CANCELED";
+
+    /** 고객이 취소 가능한 상태: 수리점이 수락하기 전(RECEIVED)에만 가능. */
+    public static final Set<String> CUSTOMER_CANCELABLE = Set.of(RECEIVED);
+
+    /** "진행 중" — 보험 삭제 불가 조건(RECEIVED ~ CLAIM_REQUESTED). */
+    public static final Set<String> IN_PROGRESS = Set.of(
+            RECEIVED, ACCEPTED, IN_REPAIR, REPAIR_DONE, RECEIPT_UPLOADED, CLAIM_REQUESTED
+    );
+
+    private OrderStatus() {}
 }
