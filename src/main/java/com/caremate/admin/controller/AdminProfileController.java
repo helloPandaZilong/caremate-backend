@@ -28,7 +28,6 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/admin/profile")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN')")
 public class AdminProfileController {
 
     private final AdminProfileService adminProfileService;

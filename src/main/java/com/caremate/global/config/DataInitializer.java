@@ -6,22 +6,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * 서버 시작 시 초기 데이터를 생성하는 컴포넌트.
- * 관리자 계정이 없을 경우 자동으로 기본 계정을 생성합니다.
- *
- * 기본 관리자 계정:
- *   이메일: admin@caremate.com
- *   비밀번호: Admin1234!
- *
- * 운영 환경에서는 이 클래스를 제거하거나 @Profile("local")을 붙여 개발 환경에서만 동작하도록 제한하세요.
- */
 @Slf4j
 @Component
+@Profile("local")
 @RequiredArgsConstructor
 public class DataInitializer implements ApplicationRunner {
 
@@ -50,6 +42,6 @@ public class DataInitializer implements ApplicationRunner {
         );
         memberRepository.save(admin);
 
-        log.info("[DataInitializer] 기본 관리자 계정 생성 완료. email={} / password={}", ADMIN_EMAIL, ADMIN_PASSWORD);
+        log.info("[DataInitializer] 기본 관리자 계정 생성 완료. email={} / password={}", ADMIN_EMAIL);
     }
 }
