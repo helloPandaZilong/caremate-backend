@@ -4,8 +4,8 @@ import com.caremate.notification.config.SseConfig;
 import com.caremate.notification.domain.Notification;
 import com.caremate.notification.dto.SsePayload;
 import com.caremate.notification.repository.NotificationRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.PreDestroy;
 import lombok.RequiredArgsConstructor;
@@ -166,7 +166,7 @@ public class SseEmitterService {
     private String toJson(SsePayload payload) {
         try {
             return objectMapper.writeValueAsString(payload);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new IllegalStateException("SSE payload serialization failed", e);
         }
     }

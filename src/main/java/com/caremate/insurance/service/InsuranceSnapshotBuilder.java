@@ -7,9 +7,9 @@ import com.caremate.insurance.entity.InsuranceProduct;
 import com.caremate.insurance.entity.MemberInsurancePolicy;
 import com.caremate.insurance.repository.InsuranceProductRepository;
 import com.caremate.insurance.repository.MemberInsurancePolicyRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -88,7 +88,7 @@ public class InsuranceSnapshotBuilder {
 
         try {
             return objectMapper.writeValueAsString(items);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new BusinessException(ErrorCode.INTERNAL_ERROR,
                     "보험 스냅샷 직렬화에 실패했습니다.");
         }
@@ -103,7 +103,7 @@ public class InsuranceSnapshotBuilder {
             List<InsuranceSnapshotItem> items = objectMapper.readValue(
                     snapshotJson, new TypeReference<>() {});
             return items.stream().map(InsuranceSnapshotItem::getPolicyId).toList();
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             return List.of();
         }
     }
