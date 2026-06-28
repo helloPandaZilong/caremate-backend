@@ -89,7 +89,7 @@ public class AdminProfileService {
 
         // 기존 액세스 토큰 블랙리스트 추가 → 즉시 무효화
         if (currentAccessToken != null && !currentAccessToken.isBlank()) {
-            refreshTokenService.blacklistRefreshToken(currentAccessToken);
+            refreshTokenService.blacklistAccessToken(currentAccessToken);
         }
 
         // 리프레시 토큰 삭제 → 재발급 불가 → 프론트에서 로그아웃 처리 필요
