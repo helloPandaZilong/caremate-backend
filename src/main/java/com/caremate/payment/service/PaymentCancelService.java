@@ -18,8 +18,6 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.EnumSet;
 import java.util.Set;
 
 @Slf4j
@@ -33,8 +31,7 @@ public class PaymentCancelService {
     private final InsuranceClaimRepository insuranceClaimRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    // 환불 불가 상태 (CLAIM_REQUESTED 이후)
-    private static final Set<OrderStatus> NON_CANCELABLE_STATUSES = EnumSet.of(
+    private static final Set<String> NON_CANCELABLE_STATUSES = Set.of(
             OrderStatus.CLAIM_REQUESTED,
             OrderStatus.CLAIM_COMPLETED
     );
@@ -42,50 +39,37 @@ public class PaymentCancelService {
     @Transactional
     public PaymentCancelResponse cancel(Long memberId, Long paymentId) {
 
-        // 1. 결제 조회
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
 
-        // 2. 본인 소유 검증
         if (!payment.getMemberId().equals(memberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        // 3. 주문 조회
         RepairOrder order = repairOrderRepository.findById(payment.getRepairOrderId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
 
-        // 4. 상태 가드 — CLAIM_REQUESTED 이후는 셀프 환불 금지
-        //    운영자 수동 처리(카운터 차감·claims/package 정리 포함)로만 진행
         if (NON_CANCELABLE_STATUSES.contains(order.getStatus())) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
-        // 5. PAYMENT_COMPLETED 상태에서만 환불 가능
-        if (order.getStatus() != OrderStatus.PAYMENT_COMPLETED) {
+        if (!OrderStatus.PAYMENT_COMPLETED.equals(order.getStatus())) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
-        // 6. PG 환불 처리 (실제 PG 연동 시 PG 취소 API 호출로 교체)
         log.info("[결제 취소] paymentId={}, orderId={}, amount={}",
                 paymentId, order.getId(), payment.getTotalPaidAmount());
 
-        // 7. insurance_claims 무효화 — CALCULATED 상태 청구 건 삭제
-        //    이 시점은 연간 누적 가산 전이므로 카운터 보정 불필요
         insuranceClaimRepository.deleteAll(
                 insuranceClaimRepository.findByPaymentId(paymentId));
 
-        // 8. payments.expected_refund_amount → 0 복원
         payment.resetExpectedRefundAmount();
         paymentRepository.save(payment);
 
-        // 9. repair_orders.status → REPAIR_DONE 롤백
-        OrderStatus previousStatus = order.getStatus();
-        order.setStatus(OrderStatus.REPAIR_DONE);
-        order.setUpdatedAt(LocalDateTime.now());
+        String previousStatus = order.getStatus();
+        order.changeStatus(OrderStatus.REPAIR_DONE);
         repairOrderRepository.save(order);
 
-        // 10. order_status_histories INSERT
         orderStatusHistoryRepository.save(OrderStatusHistory.builder()
                 .repairOrderId(order.getId())
                 .previousStatus(previousStatus)
@@ -94,7 +78,6 @@ public class PaymentCancelService {
                 .note("고객 결제 취소·환불")
                 .build());
 
-        // 11. 상태 변경 이벤트 발행 → 3번이 AFTER_COMMIT으로 알림 발송
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 this, order.getId(), memberId, previousStatus, OrderStatus.REPAIR_DONE, null));
 
@@ -103,7 +86,7 @@ public class PaymentCancelService {
         return PaymentCancelResponse.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())
-                .status(OrderStatus.REPAIR_DONE.name())
+                .status(OrderStatus.REPAIR_DONE)
                 .build();
     }
 }

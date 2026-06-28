@@ -23,30 +23,24 @@ public class PaymentFailService {
     public PaymentFailResponse fail(Long memberId, PaymentFailRequest request) {
         Long orderId = request.getOrderId();
 
-        // 1. repair_orders 조회
         RepairOrder order = repairOrderRepository.findById(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
 
-        // 2. 본인 소유 검증
         if (!order.getMemberId().equals(memberId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        // 3. 상태 가드 — REPAIR_DONE 상태에서만 결제 실패 처리 가능
-        //    (이미 PAYMENT_COMPLETED 이후라면 무시)
-        if (order.getStatus() != OrderStatus.REPAIR_DONE) {
+        if (!OrderStatus.REPAIR_DONE.equals(order.getStatus())) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
-        // 4. 결제 실패 로그 기록 (PG사 오류 코드·메시지)
         log.warn("[결제 실패] orderId={}, errorCode={}, errorMessage={}",
                 orderId, request.getErrorCode(), request.getErrorMessage());
 
-        // 5. 상태는 REPAIR_DONE 유지 (별도 상태 전이 없음)
         return PaymentFailResponse.builder()
                 .orderId(orderId)
                 .orderNo(order.getOrderNo())
-                .status(order.getStatus().name())
+                .status(order.getStatus())
                 .build();
     }
 }
