@@ -11,6 +11,7 @@ import com.caremate.member.repository.MemberRepository;
 import com.caremate.member.support.ShopProfile;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
@@ -74,7 +76,7 @@ public class AuthService {
     }
 
     // 통합 로그인
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResult login(LoginRequest req, HttpServletRequest httpRequest){
         // orElseThrow 대신 Optional로 받아 실패 이력도 기록할 수 있게 분기 처리
         Optional<Member> memberOpt = memberRepository.findByEmail(req.getEmail());
@@ -142,6 +144,7 @@ public class AuthService {
     }
 
     // 로그아웃
+    @Transactional
     public void logout(Long memberId, String accessToken){
         refreshTokenService.blacklistAccessToken(accessToken);
         refreshTokenService.removeRefreshToken(memberId);
@@ -182,7 +185,7 @@ public class AuthService {
                     .loginAt(LocalDateTime.now())
                     .build());
         } catch (Exception e) {
-            // 접속 이력 저장 실패는 로그인을 차단하지 않음 (비핵심 기능)
+            log.warn("[LoginHistory] 접속 이력 저장 실패: {}", e.getMessage());
         }
     }
 

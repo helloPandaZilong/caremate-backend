@@ -43,9 +43,6 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class GoogleOAuth2Controller {
 
-    private static final String REFRESH_COOKIE_NAME   = "refreshToken";
-    private static final long   ACCESS_TOKEN_EXPIRES_IN = 1800L; // 30분 (초 단위)
-
     private final GoogleOAuth2Service googleOAuth2Service;
     private final AuthService authService;
 
@@ -99,13 +96,13 @@ public class GoogleOAuth2Controller {
                 // refreshToken은 일반 로그인과 동일하게 HttpOnly 쿠키로 전달
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(result.refreshToken()).toString())
                 .body(ApiResponse.success(
-                        LoginResponse.of(result.accessToken(), ACCESS_TOKEN_EXPIRES_IN, result.member())
+                        LoginResponse.of(result.accessToken(), 1800L, result.member())
                 ));
     }
 
     /** refreshToken을 14일 만료 HttpOnly 쿠키로 생성 — AuthController와 동일한 설정 */
     private ResponseCookie refreshCookie(String token) {
-        return ResponseCookie.from(REFRESH_COOKIE_NAME, token)
+        return ResponseCookie.from("refreshToken", token)
                 .httpOnly(true)
                 .secure(true)
                 .path("/")

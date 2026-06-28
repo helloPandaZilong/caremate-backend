@@ -42,6 +42,6 @@ public class DataInitializer implements ApplicationRunner {
         );
         memberRepository.save(admin);
 
-        log.info("[DataInitializer] 기본 관리자 계정 생성 완료. email={} / password={}", ADMIN_EMAIL);
+        log.info("[DataInitializer] 기본 관리자 계정 생성 완료. email={}", ADMIN_EMAIL);
     }
 }

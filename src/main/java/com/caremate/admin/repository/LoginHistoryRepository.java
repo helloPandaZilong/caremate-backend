@@ -13,13 +13,6 @@ import java.util.List;
  */
 public interface LoginHistoryRepository extends MongoRepository<LoginHistory, String> {
 
-    /**
-     * 특정 회원의 최근 접속 이력을 최대 20건 조회 (최신순).
-     *
-     * 관리자 마이페이지 보안 탭에서 "최근 접속 이력" 표시에 사용한다.
-     *
-     * @param memberId 조회할 회원 PK
-     * @return 최근 20건의 접속 이력 (loginAt 내림차순)
-     */
-    List<LoginHistory> findTop20ByMemberIdOrderByLoginAtDesc(Long memberId);
+    // 관리자 계정 접근 이력 조회
+    List<LoginHistory> findTop10ByMemberIdOrderByLoginAtDesc(Long memberId);
 }

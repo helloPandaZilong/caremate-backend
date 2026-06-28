@@ -4,6 +4,7 @@ import com.caremate.admin.service.AdminShopReviewService;
 import com.caremate.global.response.ApiResponse;
 import com.caremate.shop.support.ShopApproval;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
@@ -24,17 +25,18 @@ public class AdminShopController {
 
     // 가입 승인/반려 상태값 변동
     @PatchMapping("/{shopId}/status")
-    public ApiResponse<Void> changeStatus(@PathVariable("shopId") Long shopMemberId,
-                                          @RequestBody Map<String, String> body,
-                                          @AuthenticationPrincipal Long adminId) {
+    public ResponseEntity<ApiResponse<Void>> changeStatus(@PathVariable("shopId") Long shopMemberId,
+                                                           @RequestBody Map<String, String> body,
+                                                           @AuthenticationPrincipal Long adminId) {
         String action = body.getOrDefault("action", "");
         if ("APPROVE".equals(action)) {
             service.approve(shopMemberId, adminId);
         } else if ("REJECT".equals(action)) {
             service.reject(shopMemberId, adminId, body.get("reason"));
         } else {
-            return ApiResponse.error("VALIDATION_ERROR", "action은 APPROVE 또는 REJECT 여야 합니다.");
+            return ResponseEntity.badRequest()
+                    .body(ApiResponse.error("VALIDATION_ERROR", "action은 APPROVE 또는 REJECT 여야 합니다."));
         }
-        return ApiResponse.success();
+        return ResponseEntity.ok(ApiResponse.success());
     }
 }
