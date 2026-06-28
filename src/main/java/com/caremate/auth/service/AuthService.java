@@ -143,7 +143,7 @@ public class AuthService {
 
     // 로그아웃
     public void logout(Long memberId, String accessToken){
-        refreshTokenService.blacklistRefreshToken(accessToken);
+        refreshTokenService.blacklistAccessToken(accessToken);
         refreshTokenService.removeRefreshToken(memberId);
     }
 

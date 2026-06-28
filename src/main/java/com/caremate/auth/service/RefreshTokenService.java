@@ -32,7 +32,7 @@ public class RefreshTokenService {
     }
 
     // 로그아웃된 엑세스 토큰 블랙리스트에 등록
-    public void blacklistRefreshToken(String accessToken) {
+    public void blacklistAccessToken(String accessToken) {
         long ttl = jwtTokenProvider.getRemainingMillis(accessToken);
         if(ttl > 0 ){
             redis.opsForValue().set(JwtAuthFilter.BLACKLIST_PREFIX + accessToken, "logout", Duration.ofMillis(ttl));
