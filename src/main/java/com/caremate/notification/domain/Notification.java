@@ -8,11 +8,11 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
-/** notifications 테이블 — MD 9.3 notifications. */
+/** notifications 테이블 */
 @Entity
 @Table(name = "notifications", indexes = {
-        @Index(name = "idx_notifications_member_created", columnList = "member_id, created_at"),
-        @Index(name = "idx_notifications_member_unread", columnList = "member_id, is_read, created_at")
+        @Index(name = "ix_notifications_member_created", columnList = "member_id, created_at DESC"),
+        @Index(name = "ix_notifications_member_unread", columnList = "member_id, is_read, created_at DESC")
 })
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
@@ -26,13 +26,13 @@ public class Notification {
     private Long memberId;
 
     @Column(name = "repair_order_id")
-    private Long repairOrderId;
+    private Long repairOrderId;   // 배치 등 주문 무관 알림은 NULL
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "type", nullable = false, length = 50)
+    @Column(nullable = false, length = 50)
     private NotificationType type;
 
-    @Column(name = "message", nullable = false, columnDefinition = "TEXT")
+    @Column(nullable = false, columnDefinition = "TEXT")
     private String message;
 
     @Column(name = "is_read", nullable = false)
@@ -51,13 +51,11 @@ public class Notification {
         this.createdAt = LocalDateTime.now();
     }
 
-    public static Notification create(Long memberId, Long repairOrderId, NotificationType type, String message) {
-        return Notification.builder()
-                .memberId(memberId)
-                .repairOrderId(repairOrderId)
-                .type(type)
-                .message(message)
-                .build();
+    public static Notification create(Long memberId,
+                                      Long repairOrderId,
+                                      NotificationType type,
+                                      String message) {
+        return new Notification(memberId, repairOrderId, type, message);
     }
 
     public void markRead() {

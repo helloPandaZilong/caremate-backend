@@ -9,7 +9,4 @@ import java.util.Optional;
 public interface RepairShopRepository extends JpaRepository<RepairShop, Long> {
     List<RepairShop> findAllByStatus(String status);
     Optional<RepairShop> findByMemberId(Long memberId);
-
-    // 사업자번호 중복 확인 — JpaShopProfileAdapter에서 사용
-    boolean existsByBusinessNumber(String businessNumber);
 }

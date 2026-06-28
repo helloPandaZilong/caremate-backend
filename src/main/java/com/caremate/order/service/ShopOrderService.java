@@ -12,7 +12,6 @@ import com.caremate.order.event.OrderStatusChangedEvent;
 import com.caremate.order.repository.OrderImageRepository;
 import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.order.repository.RepairOrderRepository;
-import com.caremate.member.repository.MemberRepository;
 import com.caremate.shop.repository.RepairShopRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -34,7 +33,6 @@ public class ShopOrderService {
     private final OrderImageRepository orderImageRepository;
     private final OrderStatusHistoryRepository statusHistoryRepository;
     private final RepairShopRepository repairShopRepository;
-    private final MemberRepository memberRepository;
     private final AuthUtil authUtil;
     private final ApplicationEventPublisher eventPublisher;
 
@@ -113,11 +111,6 @@ public class ShopOrderService {
         return transitionStatus(orderId, OrderStatus.ACCEPTED, OrderStatus.NO_SHOW, "수리점 수동 노쇼 처리");
     }
 
-    @Transactional
-    public OrderStatusChangeResponse completeRepair(Long orderId) {
-        return transitionStatus(orderId, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_DONE, null);
-    }
-
     private OrderStatusChangeResponse transitionStatus(Long orderId, String fromStatus,
                                                          String toStatus, String note) {
         Long shopId = currentShopId();
@@ -188,14 +181,11 @@ public class ShopOrderService {
     private OrderListItemResponse toListItem(RepairOrder o) {
         return new OrderListItemResponse(
                 o.getId(), o.getOrderNo(), resolveCustomerName(o.getMemberId()),
-                o.getStatus(), o.getReservedVisitAt(), o.getCreatedAt(),
-                o.getDamageDescription()
+                o.getStatus(), o.getReservedVisitAt(), o.getCreatedAt()
         );
     }
 
     private String resolveCustomerName(Long memberId) {
-        return memberRepository.findById(memberId)
-                .map(m -> m.getName())
-                .orElse("고객#" + memberId);
+        return "고객#" + memberId;
     }
 }

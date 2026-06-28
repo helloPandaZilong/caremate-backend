@@ -84,7 +84,7 @@ public class AuthService {
 
         // 차단된 계정
         if(member.isBlocked()){
-            throw new BusinessException(ErrorCode.MEMBER_BLOCKED);
+            throw new BusinessException(ErrorCode.FORBIDDEN, "차단된 계정입니다.");
         }
 
         String accessToken = jwtTokenProvider.createAccessToken(member.getId(), member.getRole().name(), member.getEmail());

@@ -50,11 +50,10 @@ public class SecurityConfig {
                         // 전체 공개 (비회원 포함)
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/insurance-products", "/api/insurance-products/**").permitAll()
-                        .requestMatchers("/api/repair-shops", "/api/repair-shops/**", "/api/admin/**").permitAll() // 개발용(admin) 임시 추가
-                        .requestMatchers("/api/demo/**").permitAll() // 패키지 청구 중간발표 시연용(demo) 임시
+                        .requestMatchers("/api/repair-shops", "/api/repair-shops/**").permitAll()
 
                         // 역할별 공개
-//                        .requestMatchers("/api/admin/**").hasRole("ADMIN") // 테스트중
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/shop/**").hasAnyRole("REPAIR_SHOP", "ADMIN")
                         .requestMatchers("/api/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
                         .requestMatchers("/api/notifications/**").hasAnyRole("CUSTOMER", "REPAIR_SHOP", "ADMIN")
