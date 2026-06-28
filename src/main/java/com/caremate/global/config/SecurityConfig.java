@@ -69,7 +69,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration c = new CorsConfiguration();
-        c.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173")); // 프론트 주소
+        // 운영 배포시 실제 프론튼엔드 도메인 추가 필요 (FRONTEND_URL)
+        String allowedOrigin = System.getenv("FRONTEND_URL");
+        c.setAllowedOrigins(allowedOrigin != null ? List.of(allowedOrigin) : List.of("http://localhost:3000"));
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("*"));
         c.setAllowCredentials(true);   // refresh 쿠키 주고받기 위해 필수
