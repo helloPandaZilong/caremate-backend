@@ -4,6 +4,7 @@ import com.caremate.claim.dto.SubmissionLinkResponse;
 import com.caremate.claim.service.ClaimPackageService;
 import com.caremate.global.response.ApiResponse;
 import com.caremate.payment.service.PaymentService;
+import com.caremate.settlement.dto.ClaimEstimateResponse;
 import com.caremate.settlement.dto.InsuranceClaimResponse;
 import com.caremate.settlement.service.InsuranceClaimQueryService;
 import lombok.RequiredArgsConstructor;
@@ -49,9 +50,9 @@ public class InsuranceClaimController {
      * 결제 후 예상 보험금 내역 조회 (결제 완료 후 산출된 CALCULATED 청구들).
      */
     @GetMapping("/api/customer/repair-orders/{orderId}/insurance-claims")
-    public ApiResponse<List<InsuranceClaimResponse>> getClaimsByOrder(@PathVariable Long orderId) {
+    public ApiResponse<List<ClaimEstimateResponse>> getClaimsByOrder(@PathVariable Long orderId) {
         Long paymentId = paymentService.getPaymentIdByOrderId(orderId);
-        return ApiResponse.success(insuranceClaimQueryService.getClaimsByPayment(paymentId));
+        return ApiResponse.success(insuranceClaimQueryService.getClaimEstimatesByPayment(paymentId));
     }
 
     /**

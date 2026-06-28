@@ -8,9 +8,9 @@ import lombok.NoArgsConstructor;
 /**
  * [가정/참고용] insurance 도메인(2번) 소유 엔티티.
  *
- * <p>이 파일은 2번이 만들 것이다. 여기서는 PolicyAccumulatorAdapter 가 컴파일되도록
+ * 이 파일은 2번이 만들 것이다. 여기서는 PolicyAccumulatorAdapter 가 컴파일되도록
  * "이런 모양일 것"을 가정해 둔 최소 형태다. 2번 실제 엔티티를 받으면 이 파일은 삭제하고
- * 2번 것으로 교체한다. (연간 누적 컬럼과 가산 메서드의 존재만 약속하면 됨)</p>
+ * 2번 것으로 교체한다. (연간 누적 컬럼과 가산 메서드의 존재만 약속하면 됨)
  */
 @Entity
 @Table(name = "member_insurance_policies")
@@ -37,7 +37,7 @@ public class MemberInsurancePolicy {
     @Column(name = "annual_claimed_amount", nullable = false)
     private int annualClaimedAmount = 0;
 
-    /** CLAIM_COMPLETED 시 가산: 횟수 +1, 금액 += expected */
+    /** 기능 C(청구하기(제출 패키지(zip) 다운로드)) ClaimPackageService 호출 시 가산: 횟수 +1, 금액 += expected */
     public void addAnnualClaim(int expectedAmount) {
         this.annualClaimCount += 1;
         this.annualClaimedAmount += expectedAmount;

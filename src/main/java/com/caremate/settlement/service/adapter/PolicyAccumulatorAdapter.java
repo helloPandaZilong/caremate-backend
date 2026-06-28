@@ -23,7 +23,7 @@ import org.springframework.stereotype.Component;
  *
  * 주의: 이 컬럼은 insurance(소유)/정산·청구(가산)/batch(초기화) 공동 사용 지점.
  * @Transactional 은 호출자(ClaimPackageService.requestClaim)가 이미 열었으므로 여기선 열지 않는다
- * (영속 상태 엔티티 변경 → dirty checking 으로 같은 트랜잭션에서 flush).</p>
+ * (영속 상태 엔티티 변경 → dirty checking 으로 같은 트랜잭션에서 flush).
  */
 @Component
 @RequiredArgsConstructor
