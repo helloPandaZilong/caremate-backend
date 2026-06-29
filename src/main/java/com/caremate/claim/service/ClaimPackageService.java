@@ -113,7 +113,7 @@ public class ClaimPackageService {
             // 6) 성공 이벤트 publish (트랜잭션 커밋 직전)
             // packageUrl 은 즉석 다운로드라 없음 → 빈 문자열(3번 템플릿에서 처리)
             eventPublisher.publishEvent(new ClaimDispatchSuccessEvent(
-                    requesterId, repairOrderId, ctx.orderNo(), ""));
+                    ctx.memberId(), repairOrderId, ctx.orderNo(), ""));
 
             log.info("[청구 패키지 생성 완료] 최초 처리 완료 orderId={}, 청구 {}건", repairOrderId, claims.size());
             return zip;
@@ -122,11 +122,79 @@ public class ClaimPackageService {
             // 7) 실패 이벤트 publish + 롤백
             log.error("[청구 패키지 생성 실패] orderId={}", repairOrderId, e);
             eventPublisher.publishEvent(new ClaimDispatchFailedEvent(
-                    requesterId, repairOrderId, ctx.orderNo(), e.getMessage()));
+                    ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage()));
             throw new BusinessException(ErrorCode.PACKAGE_GENERATION_FAILED, "서류 생성 중 오류 발생"); // 트랜잭션 롤백 실행
         }
     }
 
+
+    /**
+     * 관리자 재시도 전용 메서드.
+     * CLAIM_REQUESTED 상태에서 패키지 생성이 실패해 멈춰있는 건을 재처리한다.
+     *
+     * 기획서 11.5 규칙:
+     *   - 재시도는 CLAIM_REQUESTED 상태에서만 동작
+     *   - 이미 CLAIM_COMPLETED 면 멱등 무시 (정상 완료된 건)
+     *   - 연간 누적 가산은 CLAIM_COMPLETED 최초 전이 1회만 (중복 가산 금지)
+     *
+     * 고객 requesterId 가 없으므로 알림은 주문 소유자(memberId)에게 발송한다.
+     *
+     * @return 성공 여부
+     */
+    @Transactional
+    public boolean retryClaimPackage(Long repairOrderId) {
+
+        // 이미 완료된 건이면 멱등 무시
+        if (packageLogRepository.existsByRepairOrderId(repairOrderId)) {
+            log.info("[재시도 멱등 무시] 이미 완료된 건 orderId={}", repairOrderId);
+            return true;
+        }
+
+        // 컨텍스트 로드 (소유자 검증 없이 — 관리자 권한)
+        RepairOrderClaimPort.OrderClaimContext ctx =
+                repairOrderClaimPort.loadForRetry(repairOrderId);
+
+        // 상태 가드 — CLAIM_REQUESTED 에서만 재시도 가능
+        if (!"CLAIM_REQUESTED".equals(ctx.currentStatus())) {
+            log.warn("[재시도 불가] 현재 상태={} orderId={}", ctx.currentStatus(), repairOrderId);
+            return false;
+        }
+
+        try {
+            // 1) 패키지 생성
+            packageGenerator.generateZip(mapToInput(repairOrderId, ctx));
+
+            // 2) 상태전이: CALCULATED → PACKAGE_READY
+            Long paymentId = ctx.paymentId();
+            List<InsuranceClaim> claims = insuranceClaimRepository.findByPaymentId(paymentId);
+            claims.stream()
+                    .filter(c -> c.getStatus() == InsuranceClaim.ClaimStatus.CALCULATED)
+                    .forEach(InsuranceClaim::markPackageReady);
+
+            // 3) 연간 누적 가산 — PACKAGE_READY 로 전이된 건만
+            claims.stream()
+                    .filter(c -> c.getStatus() == InsuranceClaim.ClaimStatus.PACKAGE_READY)
+                    .forEach(c -> policyAccumulatorPort.addAccumulation(
+                            c.getMemberInsurancePolicyId(), c.getExpectedAmount()));
+
+            // 4) 상태 전이: CLAIM_REQUESTED → CLAIM_COMPLETED + 로그 기록
+            repairOrderClaimPort.markClaimCompleted(repairOrderId);
+            packageLogRepository.save(ClaimPackageLog.create(repairOrderId));
+
+            // 5) 성공 알림 (주문 소유자에게)
+            eventPublisher.publishEvent(new ClaimDispatchSuccessEvent(
+                    ctx.memberId(), repairOrderId, ctx.orderNo(), ""));
+
+            log.info("[재시도 성공] orderId={}", repairOrderId);
+            return true;
+
+        } catch (Exception e) {
+            log.error("[재시도 실패] orderId={} error={}", repairOrderId, e.getMessage());
+            eventPublisher.publishEvent(new ClaimDispatchFailedEvent(
+                    ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage()));
+            throw e; // 호출자(ClaimRetryService)가 건별로 catch
+        }
+    }
 
     private ClaimPackageGenerator.PackageInput mapToInput(Long orderId, RepairOrderClaimPort.OrderClaimContext ctx) {
         return new ClaimPackageGenerator.PackageInput(
@@ -135,6 +203,4 @@ public class ClaimPackageService {
                 ctx.pgReceiptUrl(), ctx.totalPaidAmount()
         );
     }
-
-
 }

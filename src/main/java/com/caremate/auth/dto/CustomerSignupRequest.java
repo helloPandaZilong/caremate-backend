@@ -16,8 +16,8 @@ public class CustomerSignupRequest {
 
     @NotBlank
     @Pattern(
-            regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{4,64}$",
-            message = "비밀번호는 4~64자, 영문/숫자/특수문자를 각 1자 이상 포함해야 합니다.")
+            regexp = "^(?=.*[A-Za-z])(?=.*\\d)(?=.*[^A-Za-z0-9]).{8,64}$",
+            message = "비밀번호는 8~64자, 영문/숫자/특수문자를 각 1자 이상 포함해야 합니다.")
     private String password;
 
     @NotBlank
