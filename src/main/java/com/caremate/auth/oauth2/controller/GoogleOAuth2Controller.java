@@ -7,7 +7,9 @@ import com.caremate.auth.oauth2.dto.GoogleCallbackRequest;
 import com.caremate.auth.oauth2.dto.GoogleTokenResponse;
 import com.caremate.auth.oauth2.dto.GoogleUserInfo;
 import com.caremate.auth.oauth2.service.GoogleOAuth2Service;
+import com.caremate.auth.service.AuthService;
 import com.caremate.global.response.ApiResponse;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
@@ -41,10 +43,8 @@ import java.time.Duration;
 @RequiredArgsConstructor
 public class GoogleOAuth2Controller {
 
-    private static final String REFRESH_COOKIE_NAME   = "refreshToken";
-    private static final long   ACCESS_TOKEN_EXPIRES_IN = 1800L; // 30분 (초 단위)
-
     private final GoogleOAuth2Service googleOAuth2Service;
+    private final AuthService authService;
 
     /**
      * [Step 1] Google OAuth2 인증 페이지 URL 생성.
@@ -77,7 +77,8 @@ public class GoogleOAuth2Controller {
     @PostMapping("/callback")
     public ResponseEntity<ApiResponse<LoginResponse>> callback(
             @RequestBody GoogleCallbackRequest req,
-            HttpServletResponse resp) {
+            HttpServletResponse resp,
+            HttpServletRequest httpRequest) {
 
         // 인가 코드 → Google 액세스 토큰 교환
         GoogleTokenResponse tokens = googleOAuth2Service.exchangeCode(req.code(), req.redirectUri());
@@ -88,17 +89,20 @@ public class GoogleOAuth2Controller {
         // 사용자 정보 기반 회원 조회/생성 → JWT 발급
         LoginResult result = googleOAuth2Service.loginOrSignup(userInfo);
 
+        // Google 로그인 성공 시 접속 이력 기록 (AuthService 메서드 재사용, 항상 성공)
+        authService.saveLoginHistory(result.member(), result.member().getEmail(), true, httpRequest);
+
         return ResponseEntity.ok()
                 // refreshToken은 일반 로그인과 동일하게 HttpOnly 쿠키로 전달
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(result.refreshToken()).toString())
                 .body(ApiResponse.success(
-                        LoginResponse.of(result.accessToken(), ACCESS_TOKEN_EXPIRES_IN, result.member())
+                        LoginResponse.of(result.accessToken(), 1800L, result.member())
                 ));
     }
 
     /** refreshToken을 14일 만료 HttpOnly 쿠키로 생성 — AuthController와 동일한 설정 */
     private ResponseCookie refreshCookie(String token) {
-        return ResponseCookie.from(REFRESH_COOKIE_NAME, token)
+        return ResponseCookie.from("refreshToken", token)
                 .httpOnly(true)
                 .secure(true)
                 .path("/")

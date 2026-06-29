@@ -51,8 +51,11 @@ public class AuthController {
 
     // 통합 로그인 API
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest req) {
-        LoginResult result = authService.login(req);
+    public ResponseEntity<ApiResponse<LoginResponse>> login(
+            @Valid @RequestBody LoginRequest req,
+            HttpServletRequest httpRequest) {
+        // httpRequest를 전달하여 서비스 레이어에서 접속 이력 저장 (IP, User-Agent 기록)
+        LoginResult result = authService.login(req, httpRequest);
         return ResponseEntity
                 .ok()
                 .header(HttpHeaders.SET_COOKIE, refreshCookie(result.refreshToken()).toString())
