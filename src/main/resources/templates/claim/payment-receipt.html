@@ -1,24 +1,143 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <meta charset="UTF-8"/>
-    <style>
-        body { font-family: 'NanumGothic', sans-serif; padding: 40px; color: #222; }
-        h1 { font-size: 22px; border-bottom: 2px solid #333; padding-bottom: 8px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        td { padding: 8px; border-bottom: 1px solid #ddd; }
-        .label { color: #666; width: 40%; }
-        .right { text-align: right; }
-        .total { font-weight: bold; font-size: 16px; color: #1a7f37; }
+    <meta charset="UTF-8" />
+    <style type="text/css">
+        body {
+            margin: 0;
+            padding: 40px;
+            background-color: #f5f5f5;
+            font-family: 'NanumGothic', sans-serif;
+            color: #333333;
+        }
+
+        .receipt {
+            width: 700px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            border: 1px solid #dddddd;
+            border-radius: 8px;
+            padding: 35px;
+        }
+
+        .header {
+            border-bottom: 2px solid #2d6cdf;
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        .title {
+            font-size: 26px;
+            font-weight: bold;
+            color: #2d6cdf;
+        }
+
+        .sub-title {
+            font-size: 13px;
+            color: #888888;
+            margin-top: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        td {
+            padding: 12px 6px;
+            border-bottom: 1px solid #eeeeee;
+            font-size: 14px;
+        }
+
+        .label {
+            width: 35%;
+            color: #666666;
+            font-weight: bold;
+            background-color: #fafafa;
+        }
+
+        .value {
+            text-align: right;
+        }
+
+        .amount-row td {
+            padding-top: 18px;
+            padding-bottom: 18px;
+            border-top: 2px solid #2d6cdf;
+            border-bottom: 2px solid #2d6cdf;
+        }
+
+        .amount-label {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .amount {
+            text-align: right;
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a7f37;
+        }
+
+        .footer {
+            margin-top: 35px;
+            text-align: center;
+            color: #888888;
+            font-size: 12px;
+            line-height: 18px;
+        }
+
+        .footer-line {
+            margin-top: 12px;
+            border-top: 1px dashed #cccccc;
+            padding-top: 12px;
+        }
     </style>
 </head>
+
 <body>
-<h1>결제 영수증</h1>
-<table>
-    <tr><td class="label">영수증 번호</td><td th:text="${pgReceiptNo}">CM-0000</td></tr>
-    <tr><td class="label">주문번호</td><td th:text="${orderNo}">CM-0000</td></tr>
-    <tr><td class="label">고객명</td><td th:text="${customerName}">홍길동</td></tr>
-    <tr><td class="label total">결제 금액</td><td class="right total" th:text="${totalPaidAmount} + '원'">0원</td></tr>
-</table>
+
+<div class="receipt">
+
+    <div class="header">
+        <div class="title">PAYMENT RECEIPT</div>
+        <div class="sub-title">결제가 정상적으로 완료되었습니다.</div>
+    </div>
+
+    <table>
+        <tbody>
+
+        <tr>
+            <td class="label">영수증 번호</td>
+            <td class="value" th:text="${pgReceiptNo}">CM-000000</td>
+        </tr>
+
+        <tr>
+            <td class="label">주문번호</td>
+            <td class="value" th:text="${orderNo}">ORDER-000001</td>
+        </tr>
+
+        <tr>
+            <td class="label">고객명</td>
+            <td class="value" th:text="${customerName}">홍길동</td>
+        </tr>
+
+        <tr class="amount-row">
+            <td class="amount-label">총 결제금액</td>
+            <td class="amount" th:text="${totalPaidAmount} + ' 원'">0 원</td>
+        </tr>
+
+        </tbody>
+    </table>
+
+    <div class="footer">
+        이용해 주셔서 감사합니다.
+        <div class="footer-line">
+            본 영수증은 전자결제 내역 확인용입니다.
+        </div>
+    </div>
+
+</div>
+
 </body>
 </html>
