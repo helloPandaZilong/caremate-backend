@@ -4,7 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Getter;
 
 @Getter
-@JsonInclude(JsonInclude.Include.NON_NULL) // null값도 항상 표시
+@JsonInclude(JsonInclude.Include.NON_NULL) // Null값 제외하고 표시
 public class ApiResponse<T> {
     private final boolean success;
     private final T data;

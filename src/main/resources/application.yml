@@ -26,7 +26,7 @@ spring:
 
   mongodb:
     uri: ${MONGO_URI}
-    database: caremate_audit
+    database: ${MONGO_DATABASE:caremate_audit}
 
   servlet:
     multipart:
@@ -48,7 +48,7 @@ spring:
         secret-key: ${AWS_SECRET_KEY:dummy-secret-key}
 
 jwt:
-  secret: ${JWT_SECRET:Y2FyZW1hdGUtc3VwZXItc2VjcmV0LWtleS1mb3Itaml3dC1obWFjLXNoYTI1Ni1taW4tMzJieXRlcw==}
+  secret: ${JWT_SECRET}
   access-expiration: 1800000
   refresh-expiration: 604800000
 

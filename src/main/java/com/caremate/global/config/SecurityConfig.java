@@ -50,11 +50,11 @@ public class SecurityConfig {
                         // 전체 공개 (비회원 포함)
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/insurance-products", "/api/insurance-products/**").permitAll()
-                        .requestMatchers("/api/repair-shops", "/api/repair-shops/**", "/api/admin/**").permitAll() // 개발용(admin) 임시 추가
+                        .requestMatchers("/api/repair-shops", "/api/repair-shops/**").permitAll()
                         .requestMatchers("/api/demo/**").permitAll() // 패키지 청구 중간발표 시연용(demo) 임시
 
                         // 역할별 공개
-//                        .requestMatchers("/api/admin/**").hasRole("ADMIN") // 테스트중
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/shop/**").hasAnyRole("REPAIR_SHOP", "ADMIN")
                         .requestMatchers("/api/customer/**").hasAnyRole("CUSTOMER", "ADMIN")
                         .requestMatchers("/api/notifications/**").hasAnyRole("CUSTOMER", "REPAIR_SHOP", "ADMIN")
@@ -69,7 +69,9 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration c = new CorsConfiguration();
-        c.setAllowedOrigins(List.of("http://localhost:3000", "http://localhost:5173")); // 프론트 주소
+        // 운영 배포시 실제 프론튼엔드 도메인 추가 필요 (FRONTEND_URL)
+        String allowedOrigin = System.getenv("FRONTEND_URL");
+        c.setAllowedOrigins(allowedOrigin != null ? List.of(allowedOrigin) : List.of("http://localhost:3000"));
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("*"));
         c.setAllowCredentials(true);   // refresh 쿠키 주고받기 위해 필수
