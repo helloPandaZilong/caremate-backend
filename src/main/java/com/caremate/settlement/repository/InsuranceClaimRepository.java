@@ -27,4 +27,7 @@ public interface InsuranceClaimRepository extends JpaRepository<InsuranceClaim, 
 
     // 멱등 가드용: 이미 산출된 청구가 있는지
     boolean existsByPaymentId(Long paymentId);
+
+    // 배치 N+1 방지 — paymentId 목록으로 한 번에 조회
+    List<InsuranceClaim> findAllByPaymentIdIn(List<Long> paymentIds);
 }
