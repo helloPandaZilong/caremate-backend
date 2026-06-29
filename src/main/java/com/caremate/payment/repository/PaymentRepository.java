@@ -23,4 +23,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
            "WHERE ro.status = 'PAYMENT_COMPLETED' " +
            "AND FUNCTION('DATE_FORMAT', p.paidAt, '%Y-%m') = :settlementMonth")
     List<Payment> findCompletedPaymentsByMonth(@Param("settlementMonth") String settlementMonth);
+
+    // 배치 N+1 방지 — repairOrderId 목록으로 한 번에 조회
+    List<Payment> findAllByRepairOrderIdIn(List<Long> repairOrderIds);
 }

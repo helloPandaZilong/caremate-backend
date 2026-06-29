@@ -10,7 +10,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.format.DateTimeFormatter;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * GET /api/admin/claims/monitoring — 청구 패키지 생성 현황·실패율.
@@ -40,11 +42,12 @@ public class ClaimMonitoringService {
         long pending   = repairOrderRepository.countByStatus(OrderStatus.PAYMENT_COMPLETED);
 
         // 2) 실패 건 = CLAIM_REQUESTED 상태 중 claim_package_logs 미존재
-        //    (패키지 생성 도중 예외로 롤백되어 멈춰있는 건)
-        List<RepairOrder> claimRequestedOrders =
-                repairOrderRepository.findAllClaimRequestedOrders();
-        List<RepairOrder> failedOrders = claimRequestedOrders.stream()
-                .filter(o -> !claimPackageLogRepository.existsByRepairOrderId(o.getId()))
+        //    패키지된 orderId 를 한 번에 조회 후 Set 필터링 (N+1 방지)
+        Set<Long> packagedOrderIds = new HashSet<>(
+                claimPackageLogRepository.findAllPackagedOrderIds());
+        List<RepairOrder> failedOrders = repairOrderRepository.findAllClaimRequestedOrders()
+                .stream()
+                .filter(o -> !packagedOrderIds.contains(o.getId()))
                 .toList();
         int failedCount = failedOrders.size();
 
