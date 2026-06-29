@@ -1,6 +1,5 @@
 package com.caremate.order.repository;
 
-import com.caremate.claim.entity.ClaimPackageLog;
 import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.RepairOrder;
 import jakarta.persistence.LockModeType;
@@ -53,16 +52,9 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
     long countByStatus(OrderStatus status);
 
     /**
-     * 관리자 청구 모니터링 — 실패 건 조회.
-     * CLAIM_REQUESTED 상태이면서 claim_package_logs 에 기록이 없는 건 = 패키지 생성 실패로 멈춘 건.
+     * 관리자 청구 모니터링 — CLAIM_REQUESTED 상태인 전체 건 조회.
+     * 이 중 claim_package_logs 미존재 건을 Service 레이어에서 필터링한다.
      */
-    @Query("""
-            SELECT o FROM RepairOrder o
-            WHERE o.status = 'CLAIM_REQUESTED'
-              AND NOT EXISTS (
-                  SELECT 1 FROM ClaimPackageLog l WHERE l.repairOrderId = o.id
-              )
-            ORDER BY o.createdAt DESC
-            """)
-    List<RepairOrder> findFailedClaimOrders();
+    @Query("SELECT o FROM RepairOrder o WHERE o.status = 'CLAIM_REQUESTED' ORDER BY o.createdAt DESC")
+    List<RepairOrder> findAllClaimRequestedOrders();
 }
