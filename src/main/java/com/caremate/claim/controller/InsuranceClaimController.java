@@ -9,6 +9,10 @@ import com.caremate.settlement.service.InsuranceClaimQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -79,4 +83,17 @@ public class InsuranceClaimController {
         return ApiResponse.success(insuranceClaimQueryService.getSubmissionLink(claimId));
     }
 
+
+    /**
+     * 내 청구 내역 목록
+     * GET /api/customer/insurance-claims?page=0&size=20
+     */
+    @GetMapping("/api/customer/insurance-claims")
+    public ResponseEntity<ApiResponse<Page<InsuranceClaimResponse>>> getMyClaims(
+            @AuthenticationPrincipal Long memberId,
+            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
+
+        return ResponseEntity.ok(ApiResponse.success(
+                insuranceClaimQueryService.getMyClaimsPage(memberId, pageable)));
+    }
 }

@@ -20,17 +20,4 @@ public class InsuranceClaimController {
 
     private final InsuranceClaimService insuranceClaimService;
 
-    /**
-     * 내 청구 내역 목록
-     * GET /api/customer/insurance-claims?page=0&size=20
-     */
-    @GetMapping
-    @PreAuthorize("hasRole('CUSTOMER')")
-    public ResponseEntity<ApiResponse<Page<InsuranceClaimResponse>>> getMyClaims(
-            @AuthenticationPrincipal Long memberId,
-            @PageableDefault(size = 20, sort = "createdAt", direction = Sort.Direction.DESC) Pageable pageable) {
-
-        return ResponseEntity.ok(ApiResponse.success(
-                insuranceClaimService.getMyClaimsPage(memberId, pageable)));
-    }
 }
