@@ -179,7 +179,7 @@ public class GoogleOAuth2Service {
      *
      * 처리 우선순위:
      *   1. provider=google, socialId=sub 로 기존 Google 연동 계정 조회 → 로그인
-     *   2. 동일 이메일의 기존 이메일 계정 조회 → Google 연동 후 로그인
+     *   2. 동일 이메일의 기존 이메일 계정 → 계정 탈취 방지를 위해 자동 연동 거부 (예외)
      *   3. 신규 계정 생성 (CUSTOMER 자동 배정) → 로그인
      *
      * 공통 검사:
@@ -232,13 +232,13 @@ public class GoogleOAuth2Service {
             return bySocial.get();
         }
 
-        // 2순위: 동일 이메일의 기존 이메일 계정에 Google 자동 연동
+        // 2순위: 동일 이메일의 기존 계정 존재 시 자동 연동 거부 — 계정 탈취 방지
+        // 연동은 사용자가 직접 로그인 후 마이페이지에서 명시적으로 요청해야 한다.
         Optional<Member> byEmail = memberRepository.findByEmail(userInfo.email());
         if (byEmail.isPresent()) {
-            Member existing = byEmail.get();
-            existing.linkGoogle(userInfo.sub()); // provider="google", socialId=sub 업데이트
-            log.info("[OAuth2] 기존 이메일 계정에 Google 연동: email={}", userInfo.email());
-            return existing;
+            log.warn("[OAuth2] Google 자동 연동 거부 — 이미 이메일/비밀번호로 가입된 계정: email={}", userInfo.email());
+            throw new BusinessException(ErrorCode.DUPLICATE_RESOURCE,
+                    "이미 이메일/비밀번호로 가입된 계정입니다. 로그인 후 마이페이지에서 Google 연동을 진행해주세요.");
         }
 
         // 3순위: 신규 CUSTOMER 회원 자동 생성
