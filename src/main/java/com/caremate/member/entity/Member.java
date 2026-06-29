@@ -174,4 +174,26 @@ public class Member {
         return this.status == MemberStatus.BLOCKED;
     }
 
+    /**
+     * 이름과 전화번호를 수정한다.
+     * 이메일은 로그인 식별자이므로 변경 불가 — 이 메서드에서 의도적으로 제외.
+     *
+     * @param name        새 이름
+     * @param phoneNumber 새 전화번호
+     */
+    public void updateProfile(String name, String phoneNumber) {
+        this.name = name;
+        this.phoneNumber = phoneNumber;
+    }
+
+    /**
+     * 비밀번호를 변경한다.
+     * 호출 전 반드시 BCrypt 인코딩을 완료한 값을 전달해야 한다.
+     *
+     * @param encodedNewPassword BCrypt 인코딩된 새 비밀번호
+     */
+    public void updatePassword(String encodedNewPassword) {
+        this.password = encodedNewPassword;
+    }
+
 }

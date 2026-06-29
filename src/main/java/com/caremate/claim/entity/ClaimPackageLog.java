@@ -21,7 +21,7 @@ import java.time.LocalDateTime;
  * 이 로그가 이미 있으면 다시 일어나지 않게 막음.
  */
 @Entity
-@Table(name = "claim_packages_logs")
+@Table(name = "claim_package_logs")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ClaimPackageLog {
