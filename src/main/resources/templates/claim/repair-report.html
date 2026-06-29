@@ -6,102 +6,97 @@
 
     <style type="text/css">
 
+        @page {
+            size: A4;
+            margin: 15mm;
+        }
+
         body {
             margin: 0;
-            padding: 40px;
-            background-color: #f5f5f5;
+            padding: 0;
             font-family: "NanumGothic", sans-serif;
+            font-size: 11pt;
             color: #333333;
         }
 
         .report {
-            width: 720px;
-            margin: 0 auto;
-            background: #ffffff;
-            border: 1px solid #cccccc;
-            padding: 35px;
+            width: 100%;
         }
 
         .header {
-            border-bottom: 3px solid #444444;
-            padding-bottom: 15px;
-            margin-bottom: 25px;
+            border-bottom: 2px solid #2c3e50;
+            padding-bottom: 8mm;
+            margin-bottom: 8mm;
         }
 
         .title {
-            font-size: 28px;
+            font-size: 22pt;
             font-weight: bold;
-            color: #2f4f4f;
         }
 
-        .subtitle {
-            margin-top: 6px;
-            font-size: 13px;
+        .sub-title {
+            margin-top: 2mm;
+            font-size: 10pt;
             color: #777777;
         }
 
-        .section-title {
-            margin-top: 28px;
-            margin-bottom: 10px;
-            font-size: 16px;
+        .section {
+            margin-top: 8mm;
+        }
+
+        .section-name {
+            background: #2c5aa0;
+            color: #ffffff;
+            padding: 2mm 4mm;
             font-weight: bold;
-            color: #2d6cdf;
-            border-left: 5px solid #2d6cdf;
-            padding-left: 8px;
+            font-size: 11pt;
         }
 
         table {
             width: 100%;
             border-collapse: collapse;
-        }
-
-        th {
-            background: #f0f3f7;
-            border: 1px solid #dddddd;
-            padding: 10px;
-            text-align: left;
-            font-size: 14px;
+            margin-top: 2mm;
         }
 
         td {
-            border: 1px solid #dddddd;
-            padding: 10px;
-            font-size: 14px;
+            border: 1px solid #cccccc;
+            padding: 3mm;
+            vertical-align: top;
         }
 
         .label {
             width: 30%;
-            background: #fafafa;
+            background: #f5f5f5;
             font-weight: bold;
-            color: #555555;
         }
 
-        .right {
+        .value {
+            width: 70%;
+        }
+
+        .money {
             text-align: right;
         }
 
-        .amount {
+        .total td {
+            background: #eef6ee;
             font-weight: bold;
-            color: #1a7f37;
-        }
-
-        .total-row td {
-            background: #f7fbf8;
-            font-size: 17px;
-            font-weight: bold;
+            font-size: 12pt;
         }
 
         .description {
-            line-height: 22px;
+            min-height: 35mm;
+            line-height: 1.6;
+            white-space: pre-wrap;
         }
 
         .footer {
-            margin-top: 40px;
-            border-top: 1px dashed #bbbbbb;
-            padding-top: 15px;
-            font-size: 12px;
-            color: #777777;
+            margin-top: 15mm;
+            border-top: 1px solid #cccccc;
+            padding-top: 4mm;
             text-align: center;
+            font-size: 9pt;
+            color: #777777;
         }
 
     </style>
@@ -113,91 +108,119 @@
 <div class="report">
 
     <div class="header">
-        <div class="title">수리 리포트</div>
-        <div class="subtitle">
+
+        <div class="title">
+            수리 리포트
+        </div>
+
+        <div class="sub-title">
             Repair Inspection Report
         </div>
+
     </div>
 
-    <div class="section-title">
-        고객 정보
+    <div class="section">
+
+        <div class="section-name">
+            고객 정보
+        </div>
+
+        <table>
+
+            <tr>
+                <td class="label">주문번호</td>
+                <td class="value" th:text="${orderNo}">
+                    CM-000001
+                </td>
+            </tr>
+
+            <tr>
+                <td class="label">고객명</td>
+                <td class="value" th:text="${customerName}">
+                    홍길동
+                </td>
+            </tr>
+
+        </table>
+
     </div>
 
-    <table>
-        <tbody>
+    <div class="section">
 
-        <tr>
-            <td class="label">주문번호</td>
-            <td th:text="${orderNo}">
-                CM-000000
-            </td>
-        </tr>
+        <div class="section-name">
+            점검 결과
+        </div>
 
-        <tr>
-            <td class="label">고객명</td>
-            <td th:text="${customerName}">
-                홍길동
-            </td>
-        </tr>
+        <table>
 
-        </tbody>
-    </table>
+            <tr>
+                <td class="label">고장 내용</td>
 
-    <div class="section-title">
-        점검 결과
+                <td class="description"
+                    th:text="${troubleDescription}">
+                    액정 파손
+                </td>
+
+            </tr>
+
+        </table>
+
     </div>
 
-    <table>
-        <tbody>
+    <div class="section">
 
-        <tr>
-            <td class="label">고장 내용</td>
-            <td class="description" th:text="${troubleDescription}">
-                액정 파손
-            </td>
-        </tr>
+        <div class="section-name">
+            수리 비용
+        </div>
 
-        </tbody>
-    </table>
+        <table>
 
-    <div class="section-title">
-        수리 비용
+            <tr>
+
+                <td class="label">
+                    부품비
+                </td>
+
+                <td class="money"
+                    th:text="${partsCost} + ' 원'">
+                    0 원
+                </td>
+
+            </tr>
+
+            <tr>
+
+                <td class="label">
+                    공임비
+                </td>
+
+                <td class="money"
+                    th:text="${laborCost} + ' 원'">
+                    0 원
+                </td>
+
+            </tr>
+
+            <tr class="total">
+
+                <td>
+                    총 수리비
+                </td>
+
+                <td class="money"
+                    th:text="${totalRepairCost} + ' 원'">
+                    0 원
+                </td>
+
+            </tr>
+
+        </table>
+
     </div>
-
-    <table>
-        <tbody>
-
-        <tr>
-            <td class="label">부품비</td>
-            <td class="right"
-                th:text="${partsCost} + ' 원'">
-                0 원
-            </td>
-        </tr>
-
-        <tr>
-            <td class="label">공임비</td>
-            <td class="right"
-                th:text="${laborCost} + ' 원'">
-                0 원
-            </td>
-        </tr>
-
-        <tr class="total-row">
-            <td>
-                총 수리비
-            </td>
-            <td class="right amount"
-                th:text="${totalRepairCost} + ' 원'">
-                0 원
-            </td>
-        </tr>
-
-        </tbody>
-    </table>
 
     <div class="footer">
-        본 리포트는 점검 및 수리 완료 내역을 기준으로 작성되었습니다.<br />
+        본 문서는 수리 완료 후 발급된 공식 수리 리포트입니다.<br />
+        감사합니다.
     </div>
 
 </div>
