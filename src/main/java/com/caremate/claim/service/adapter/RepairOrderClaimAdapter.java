@@ -60,6 +60,34 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
                 order.getStatus().name(),
                 order.getOrderNo(),
                 "고객" + order.getMemberId(),   // FIXME: members(1번)에서 실제 이름 조회
+                order.getMemberId(),
+                payment.getId(),
+                report.getPartsCost(),
+                report.getLaborCost(),
+                report.getTotalRepairCost(),
+                report.getTroubleDescription(),
+                payment.getPgReceiptUrl(),
+                payment.getTotalPaidAmount()
+        );
+    }
+
+    @Override
+    public OrderClaimContext loadForRetry(Long repairOrderId) {
+        // 관리자 재시도 — 소유자 검증 없이 loadForClaim 과 동일한 컨텍스트 로드
+        RepairOrder order = repairOrderRepository.findById(repairOrderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문 없음: " + repairOrderId));
+
+        Payment payment = paymentRepository.findByRepairOrderId(repairOrderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "결제 없음: " + repairOrderId));
+
+        RepairReport report = repairReportRepository.findByRepairOrderId(repairOrderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "리포트 없음: " + repairOrderId));
+
+        return new OrderClaimContext(
+                order.getStatus().name(),
+                order.getOrderNo(),
+                "고객" + order.getMemberId(),
+                order.getMemberId(),
                 payment.getId(),
                 report.getPartsCost(),
                 report.getLaborCost(),
