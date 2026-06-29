@@ -2,6 +2,7 @@ package com.caremate.shop.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
@@ -51,8 +52,28 @@ public class RepairShop {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    @Builder
+    private RepairShop(Long memberId, String businessNumber, String shopName, String address,
+                       BigDecimal latitude, BigDecimal longitude, String phone,
+                       String status, LocalDateTime updatedAt) {
+        this.memberId = memberId;
+        this.businessNumber = businessNumber;
+        this.shopName = shopName;
+        this.address = address;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.phone = phone;
+        this.status = status != null ? status : STATUS_INACTIVE;
+        this.updatedAt = updatedAt != null ? updatedAt : LocalDateTime.now();
+    }
+
     public boolean isActive() {
         return STATUS_ACTIVE.equals(status);
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+        this.updatedAt = LocalDateTime.now();
     }
 
     public void updateProfile(String shopName, String address, BigDecimal latitude,

@@ -87,6 +87,12 @@ public class MemberInsurancePolicy {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public void addAnnualClaim(int expectedAmount) {
+        this.annualClaimCount = this.annualClaimCount + 1;
+        this.annualClaimedAmount = this.annualClaimedAmount + expectedAmount;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public boolean isActive() {
         return STATUS_ACTIVE.equals(status);
     }

@@ -1,6 +1,7 @@
 package com.caremate.notification.service;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
@@ -22,6 +23,7 @@ import java.util.regex.Pattern;
  */
 @Slf4j
 @Component
+@ConditionalOnMissingBean(SseAccessTokenResolver.class)
 public class DefaultSseAccessTokenResolver implements SseAccessTokenResolver {
 
     private static final Pattern MEMBER_ID_PATTERN = Pattern.compile("\"(?:memberId|id|sub)\"\\s*:\\s*\"?(\\d+)\"?");

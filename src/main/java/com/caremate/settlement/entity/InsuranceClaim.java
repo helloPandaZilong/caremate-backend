@@ -60,6 +60,14 @@ public class InsuranceClaim {
         this.createdAt = createdAt;
     }
 
+    public void markPackageReady() {
+        this.status = "PACKAGE_READY";
+    }
+
+    public void markSettled() {
+        this.status = "SETTLED";
+    }
+
     public void void_() {
         this.status = "VOID";
     }

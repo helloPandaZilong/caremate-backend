@@ -14,6 +14,8 @@ import java.util.List;
  */
 public interface InsuranceClaimRepository extends JpaRepository<InsuranceClaim, Long> {
 
+    boolean existsByPaymentId(Long paymentId);
+
     // 결제 ID로 청구 내역 조회 (환불 시 무효화용)
     List<InsuranceClaim> findByPaymentId(Long paymentId);
 

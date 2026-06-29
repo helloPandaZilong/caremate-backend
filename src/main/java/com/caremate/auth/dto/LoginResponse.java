@@ -13,6 +13,7 @@ public class LoginResponse {
     private Long memberId;
     private String role;
     private String name;
+    private String email; // 소셜 로그인 시 form.email을 알 수 없으므로 서버에서 반환
 
     public static LoginResponse of(String accessToken, long expiredAt, Member member) {
         return LoginResponse.builder()
@@ -22,6 +23,7 @@ public class LoginResponse {
                 .memberId(member.getId())
                 .role(member.getRole().name())
                 .name(member.getName())
+                .email(member.getEmail())
                 .build();
     }
 }

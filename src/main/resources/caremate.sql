@@ -9,7 +9,6 @@
 DROP DATABASE caremate;
 CREATE DATABASE caremate DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE caremate;
-
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- -------------------------------------------------------------
@@ -216,17 +215,16 @@ CREATE TABLE insurance_claims (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='보험사별 분할 청구 건';
 
 -- -------------------------------------------------------------
--- 4.12 claim_packages  (repair_orders 1:1)
+-- 4.12 claim_package_logs  (repair_orders 1:1)
 -- -------------------------------------------------------------
-CREATE TABLE claim_packages (
-    id               BIGINT       NOT NULL AUTO_INCREMENT,
-    repair_order_id  BIGINT       NOT NULL,
-    package_url      VARCHAR(500) NOT NULL COMMENT 'S3 경로 (PDF/zip)',
-    generated_at     DATETIME     NOT NULL,
+CREATE TABLE claim_package_logs (
+    id              BIGINT       NOT NULL AUTO_INCREMENT,
+    repair_order_id BIGINT       NOT NULL,
+    created_at      DATETIME(6)  NOT NULL,
     PRIMARY KEY (id),
-    UNIQUE KEY uq_claim_packages_order (repair_order_id),
-    CONSTRAINT fk_claim_packages_order FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='보험사 제출용 패키지';
+    UNIQUE KEY uk_repair_order_id (repair_order_id),
+    CONSTRAINT fk_claim_package_log_order FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='청구 패키지 생성 로그';
 
 -- -------------------------------------------------------------
 -- 4.13 settlement_engine_logs
@@ -309,50 +307,75 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- 시드 데이터 — 보험 상품 (insurance_products)
 -- =============================================================
 INSERT INTO insurance_products
-    (product_name, provider_type, provider_name,
-     billing_cycle_months, billing_amount, monthly_fee_equivalent,
-     coverage_per_incident, annual_limit, annual_claim_limit,
-     self_pay_type, self_pay_amount, self_pay_rate, min_self_pay_amount,
-     claim_channel_type, claim_channel_value, summary_note, created_at)
+(product_name, provider_type, provider_name,
+ billing_cycle_months, billing_amount, monthly_fee_equivalent,
+ coverage_per_incident, annual_limit, annual_claim_limit,
+ self_pay_type, self_pay_amount, self_pay_rate, min_self_pay_amount,
+ claim_channel_type, claim_channel_value, summary_note, created_at)
 VALUES
--- KT
-('KT 365 폰케어 2025(파손형)',    'TELECOM', 'KT',
+-- KT 파손 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 80만원)
+('KT 365 폰케어 2025(파손형)', 'TELECOM', 'KT',
  1, 5900, 5900,
  800000, 800000, 3,
  'RATE', 0, 25.00, 30000,
- 'WEBSITE', 'https://shop.kt.com/insurance', 'KT 고객 전용 파손 보험', NOW()),
+ 'WEBSITE', 'https://www.ktphoneins.com', 'KT 고객 전용 파손 보험', NOW()),
 
--- SK텔레콤
-('T 올케어플러스6(일반형)',         'TELECOM', 'SK텔레콤',
+-- SKT 파손 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 100만원)
+('T 올케어플러스6(파손형)', 'TELECOM', 'SK텔레콤',
  1, 7100, 7100,
  700000, 700000, 3,
  'RATE', 0, 25.00, 30000,
- 'WEBSITE', 'https://tworld.co.kr/insurance', 'SK텔레콤 고객 전용 보험', NOW()),
+ 'WEBSITE', 'https://www.tallcare.co.kr/#/claim/rr', 'SK텔레콤 고객 전용 보험', NOW()),
 
--- 현대카드
-('폰케어팩',                       'CARD', '현대카드',
+-- 현대카드 폰케어팩 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
+('현대카드 폰케어팩', 'CARD', '현대카드',
  6, 5000, 834,
- 100000, 200000, 2,
+ 70000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '현대카드 챗봇', '6개월 결제, 현대카드 전용', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '6개월 결제, 현대카드 전용', NOW()),
 
--- 하나카드
-('휴대폰케어',                     'CARD', '하나카드',
+-- 하나카드 휴대폰케어 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
+('하나카드 휴대폰케어', 'CARD', '하나카드',
  1, 1800, 1800,
- 100000, 200000, 2,
+ 70000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '하나카드 챗봇', '하나카드 전용 월 1,800원', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '하나카드 전용 월 1,800원', NOW()),
+
+-- 삼성카드 안심쇼핑플러스 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
+('삼성카드 안심쇼핑플러스', 'CARD', '삼성카드',
+ 1, 8500, 8500,
+ 70000, 100000, 2,
+ 'FIXED', 30000, 0.00, 0,
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '삼성카드 전용 월 8,500원', NOW()),
+
+-- 우리카드 폰케어팩서비스 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
+('우리카드 폰케어팩서비스', 'CARD', '우리카드',
+ 1, 990, 990,
+ 70000, 100000, 2,
+ 'FIXED', 30000, 0.00, 0,
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '우리카드 전용 월 9,90원', NOW()),
 
 -- 롯데카드
-('휴대폰케어',                     'CARD', '롯데카드',
+('휴대폰케어', 'CARD', '롯데카드',
  1, 1800, 1800,
- 100000, 200000, 2,
+ 70000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', '롯데카드 챗봇', '롯데카드 전용 월 1,800원', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', '롯데카드 전용 월 1,800원', NOW()),
 
 -- KB국민카드
-('폰케어서비스',                   'CARD', 'KB국민카드',
+('폰케어서비스', 'CARD', 'KB국민카드',
  1, 990, 990,
- 100000, 200000, 2,
+ 70000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', 'KB국민카드 챗봇', 'KB국민카드 전용 월 990원', NOW());
+ 'KAKAO', 'https://pf.kakao.com/_rxepcj', 'KB국민카드 전용 월 990원', NOW());
+
+ -- ============================================================
+
+-- =========================================================
+
+
+use caremate;
+select *
+from members;
+
+commit;
