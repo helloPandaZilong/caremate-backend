@@ -73,7 +73,7 @@ public class InsuranceClaimController {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.parseMediaType("application/zip"));
         headers.setContentDisposition(ContentDisposition.attachment()
-                .filename("보험청구패키지.zip", StandardCharsets.UTF_8)
+                .filename("보험청구패키지_" + orderId + ".zip", StandardCharsets.UTF_8)
                 .build());
 
         return ResponseEntity.ok()
