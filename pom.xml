@@ -101,6 +101,13 @@
             <version>${spring-cloud-aws.version}</version>
         </dependency>
 
+        <!-- CSV 파싱 -->
+        <dependency>
+            <groupId>com.opencsv</groupId>
+            <artifactId>opencsv</artifactId>
+            <version>5.9</version>
+        </dependency>
+
         <!-- Apache POI (Excel 다운로드) -->
         <dependency>
             <groupId>org.apache.poi</groupId>
