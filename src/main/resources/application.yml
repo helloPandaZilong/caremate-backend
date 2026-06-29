@@ -27,6 +27,7 @@ spring:
   mongodb:
     uri: ${MONGO_URI}
     database: ${MONGO_DATABASE:caremate_audit}
+    auto-index-creation: true
 
   servlet:
     multipart:
