@@ -27,7 +27,7 @@ public class RepairShopController {
     }
 
     @GetMapping("/{shopId}/operating-hours")
-    public ApiResponse<List<OperatingHoursResponse>> operatingHours(@PathVariable Long shopId) {
+    public ApiResponse<OperatingHoursResponse> operatingHours(@PathVariable Long shopId) {
         return ApiResponse.success(repairShopService.findOperatingHours(shopId));
     }
 }

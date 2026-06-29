@@ -57,7 +57,7 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "리포트 없음: " + repairOrderId));
 
         return new OrderClaimContext(
-                order.getStatus(),
+                order.getStatus().name(),
                 order.getOrderNo(),
                 "고객" + order.getMemberId(),   // FIXME: members(1번)에서 실제 이름 조회
                 payment.getId(),
@@ -75,11 +75,11 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
         RepairOrder order = repairOrderRepository.findById(repairOrderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
         // 가드: PAYMENT_COMPLETED 에서만 CLAIM_REQUESTED 로 전이 허용
-        if (!OrderStatus.PAYMENT_COMPLETED.equals(order.getStatus())) {
+        if (order.getStatus() != OrderStatus.PAYMENT_COMPLETED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "CLAIM_REQUESTED 전이 불가. 현재=" + order.getStatus());
         }
-        order.changeStatus(OrderStatus.CLAIM_REQUESTED);
+        order.setStatus(OrderStatus.CLAIM_REQUESTED);
         repairOrderRepository.save(order);
         log.info("[청구] 상태 전이 → CLAIM_REQUESTED orderId={}", repairOrderId);
     }
@@ -89,11 +89,11 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
         RepairOrder order = repairOrderRepository.findById(repairOrderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
         // 가드: CLAIM_REQUESTED 에서만 CLAIM_COMPLETED 로 전이 허용
-        if (!OrderStatus.CLAIM_REQUESTED.equals(order.getStatus())) {
+        if (order.getStatus() != OrderStatus.CLAIM_REQUESTED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "CLAIM_COMPLETED 전이 불가. 현재=" + order.getStatus());
         }
-        order.changeStatus(OrderStatus.CLAIM_COMPLETED);
+        order.setStatus(OrderStatus.CLAIM_COMPLETED);
         repairOrderRepository.save(order);
         log.info("[청구] 상태 전이 → CLAIM_COMPLETED orderId={}", repairOrderId);
     }

@@ -2,6 +2,7 @@ package com.caremate.order.controller;
 
 import com.caremate.global.response.ApiResponse;
 import com.caremate.order.dto.*;
+import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.service.ShopOrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +32,7 @@ public class ShopOrderController {
 
     @GetMapping
     public ApiResponse<Page<OrderListItemResponse>> getOrders(
-            @RequestParam(required = false) String status,
+            @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size
@@ -70,5 +71,10 @@ public class ShopOrderController {
     @PatchMapping("/{orderId}/no-show")
     public ApiResponse<OrderStatusChangeResponse> manualNoShow(@PathVariable Long orderId) {
         return ApiResponse.success(shopOrderService.manualNoShow(orderId));
+    }
+
+    @PatchMapping("/{orderId}/complete-repair")
+    public ApiResponse<OrderStatusChangeResponse> completeRepair(@PathVariable Long orderId) {
+        return ApiResponse.success(shopOrderService.completeRepair(orderId));
     }
 }

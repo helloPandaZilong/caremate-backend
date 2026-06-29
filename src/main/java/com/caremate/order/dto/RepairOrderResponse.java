@@ -26,7 +26,7 @@ public class RepairOrderResponse {
     public static RepairOrderResponse of(RepairOrder o, String shopName, List<OrderImage> images) {
         List<String> before = images == null ? List.of()
                 : images.stream()
-                .filter(i -> OrderImage.TYPE_BEFORE_REPAIR.equals(i.getImageType()))
+                .filter(i -> i.getImageType() == OrderImage.ImageType.BEFORE_REPAIR)
                 .map(OrderImage::getImageUrl)
                 .toList();
         return RepairOrderResponse.builder()
@@ -36,7 +36,7 @@ public class RepairOrderResponse {
                 .shopName(shopName)
                 .damageDescription(o.getDamageDescription())
                 .reservedVisitAt(o.getReservedVisitAt())
-                .status(o.getStatus())
+                .status(o.getStatus().name())
                 .rejectedReason(o.getRejectedReason())
                 .createdAt(o.getCreatedAt())
                 .updatedAt(o.getUpdatedAt())

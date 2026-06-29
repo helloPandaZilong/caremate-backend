@@ -33,7 +33,7 @@ public class InsuranceClaimResponse {
                 .claimOrder(claim.getClaimOrder())
                 .baseAmount(claim.getBaseAmount())
                 .expectedAmount(claim.getExpectedAmount())
-                .status(claim.getStatus())
+                .status(claim.getStatus().name())
                 .claimMonth(claim.getClaimMonth())
                 .createdAt(claim.getCreatedAt())
                 .build();

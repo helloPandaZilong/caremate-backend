@@ -30,8 +30,8 @@ public class ShopDashboardService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "수리점 정보를 찾을 수 없습니다."))
                 .getId();
 
-        long receivedCount = dashboardMapper.countByShopAndStatus(shopId, OrderStatus.RECEIVED);
-        long inRepairCount = dashboardMapper.countByShopAndStatus(shopId, OrderStatus.IN_REPAIR);
+        long receivedCount = dashboardMapper.countByShopAndStatus(shopId, OrderStatus.RECEIVED.name());
+        long inRepairCount = dashboardMapper.countByShopAndStatus(shopId, OrderStatus.IN_REPAIR.name());
         long repairDoneCountToday = dashboardMapper.countRepairDoneToday(shopId);
         List<DashboardResponse.RecentOrderItem> recentOrders =
                 dashboardMapper.findRecentOrders(shopId, RECENT_ORDER_LIMIT);

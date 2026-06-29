@@ -82,6 +82,7 @@ public class RepairOrderService {
                 .damageDescription(req.getDamageDescription())
                 .reservedVisitAt(req.getReservedVisitAt())
                 .insuranceSnapshot(snapshotJson)
+                .status(OrderStatus.RECEIVED)
                 .build();
         order = repairOrderRepository.save(order);
 
@@ -95,7 +96,7 @@ public class RepairOrderService {
                 String url = fileUploadUtil.upload(file, basePath);
                 OrderImage img = OrderImage.builder()
                         .repairOrderId(order.getId())
-                        .imageType(OrderImage.TYPE_BEFORE_REPAIR)
+                        .imageType(OrderImage.ImageType.BEFORE_REPAIR)
                         .imageUrl(url)
                         .build();
                 savedImages.add(orderImageRepository.save(img));
@@ -105,7 +106,7 @@ public class RepairOrderService {
         // 5) 상태 이력 INSERT (changedBy=memberId)
         statusHistoryRepository.save(OrderStatusHistory.builder()
                 .repairOrderId(order.getId())
-                .previousStatus("NONE")
+                .previousStatus(OrderStatus.NONE)
                 .changedStatus(OrderStatus.RECEIVED)
                 .changedBy(memberId)
                 .note("고객 비대면 접수")
@@ -132,7 +133,7 @@ public class RepairOrderService {
     @Transactional(readOnly = true)
     public RepairOrderResponse findOne(Long memberId, Long orderId) {
         RepairOrder order = getOwnedOrThrow(memberId, orderId);
-        List<OrderImage> images = orderImageRepository.findAllByRepairOrderId(orderId);
+        List<OrderImage> images = orderImageRepository.findByRepairOrderId(orderId);
         String shopName = repairShopRepository.findById(order.getRepairShopId())
                 .map(RepairShop::getShopName).orElse(null);
         return RepairOrderResponse.of(order, shopName, images);
@@ -148,7 +149,7 @@ public class RepairOrderService {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "현재 상태에서는 취소할 수 없습니다: " + order.getStatus());
         }
-        String previous = order.getStatus();
+        OrderStatus previous = order.getStatus();
         order.changeStatus(OrderStatus.CANCELED);
         statusHistoryRepository.save(OrderStatusHistory.builder()
                 .repairOrderId(order.getId())
@@ -162,7 +163,7 @@ public class RepairOrderService {
     @Transactional(readOnly = true)
     public List<StatusHistoryResponse> findStatusHistories(Long memberId, Long orderId) {
         getOwnedOrThrow(memberId, orderId); // 소유권 검증
-        return statusHistoryRepository.findAllByRepairOrderIdOrderByChangedAtAsc(orderId).stream()
+        return statusHistoryRepository.findByRepairOrderIdOrderByChangedAtAsc(orderId).stream()
                 .map(StatusHistoryResponse::from)
                 .toList();
     }

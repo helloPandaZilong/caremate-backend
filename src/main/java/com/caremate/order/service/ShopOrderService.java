@@ -12,7 +12,8 @@ import com.caremate.order.event.OrderStatusChangedEvent;
 import com.caremate.order.repository.OrderImageRepository;
 import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.order.repository.RepairOrderRepository;
-import com.caremate.shop.repository.RepairShopRepository;
+import com.caremate.member.repository.MemberRepository;
+import com.caremate.shop.repository.RepairShopRepository; // cross-domain: 자점 ID 조회용 (shop 패키지 소유)
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -33,11 +34,12 @@ public class ShopOrderService {
     private final OrderImageRepository orderImageRepository;
     private final OrderStatusHistoryRepository statusHistoryRepository;
     private final RepairShopRepository repairShopRepository;
+    private final MemberRepository memberRepository;
     private final AuthUtil authUtil;
     private final ApplicationEventPublisher eventPublisher;
 
     @Transactional(readOnly = true)
-    public Page<OrderListItemResponse> getOrders(String status, LocalDate date, Pageable pageable) {
+    public Page<OrderListItemResponse> getOrders(OrderStatus status, LocalDate date, Pageable pageable) {
         Long shopId = currentShopId();
         return repairOrderRepository.searchByShop(shopId, status, date, pageable)
                 .map(this::toListItem);
@@ -48,9 +50,9 @@ public class ShopOrderService {
         Long shopId = currentShopId();
         RepairOrder order = findOwnedOrder(orderId, shopId);
 
-        List<OrderImage> images = orderImageRepository.findAllByRepairOrderId(orderId);
-        List<String> beforeUrls = filterImages(images, OrderImage.TYPE_BEFORE_REPAIR);
-        List<String> afterUrls = filterImages(images, OrderImage.TYPE_AFTER_REPAIR);
+        List<OrderImage> images = orderImageRepository.findByRepairOrderId(orderId);
+        List<String> beforeUrls = filterImages(images, OrderImage.ImageType.BEFORE_REPAIR);
+        List<String> afterUrls = filterImages(images, OrderImage.ImageType.AFTER_REPAIR);
 
         return new OrderDetailResponse(
                 order.getId(),
@@ -73,7 +75,7 @@ public class ShopOrderService {
         Long shopId = currentShopId();
         findOwnedOrder(orderId, shopId);
 
-        return statusHistoryRepository.findAllByRepairOrderIdOrderByChangedAtAsc(orderId).stream()
+        return statusHistoryRepository.findByRepairOrderIdOrderByChangedAtAsc(orderId).stream()
                 .map(h -> new StatusHistoryItemResponse(
                         h.getPreviousStatus(), h.getChangedStatus(), h.getChangedBy(), h.getNote(), h.getChangedAt()
                 ))
@@ -92,7 +94,7 @@ public class ShopOrderService {
 
         guardStatus(order, OrderStatus.RECEIVED, OrderStatus.REJECTED);
 
-        String previous = order.getStatus();
+        OrderStatus previous = order.getStatus();
         order.reject(OrderStatus.REJECTED, request.reason());
         repairOrderRepository.save(order);
 
@@ -111,14 +113,19 @@ public class ShopOrderService {
         return transitionStatus(orderId, OrderStatus.ACCEPTED, OrderStatus.NO_SHOW, "수리점 수동 노쇼 처리");
     }
 
-    private OrderStatusChangeResponse transitionStatus(Long orderId, String fromStatus,
-                                                         String toStatus, String note) {
+    @Transactional
+    public OrderStatusChangeResponse completeRepair(Long orderId) {
+        return transitionStatus(orderId, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_DONE, null);
+    }
+
+    private OrderStatusChangeResponse transitionStatus(Long orderId, OrderStatus fromStatus,
+                                                         OrderStatus toStatus, String note) {
         Long shopId = currentShopId();
         RepairOrder order = lockOwnedOrderForUpdate(orderId, shopId);
 
         guardStatus(order, fromStatus, toStatus);
 
-        String previous = order.getStatus();
+        OrderStatus previous = order.getStatus();
         order.changeStatus(toStatus);
         repairOrderRepository.save(order);
 
@@ -127,14 +134,14 @@ public class ShopOrderService {
         return new OrderStatusChangeResponse(orderId, previous, toStatus);
     }
 
-    private void guardStatus(RepairOrder order, String expected, String target) {
-        if (!expected.equals(order.getStatus())) {
+    private void guardStatus(RepairOrder order, OrderStatus expected, OrderStatus target) {
+        if (order.getStatus() != expected) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     String.format("현재 상태(%s)에서 %s로 전이할 수 없습니다.", order.getStatus(), target));
         }
     }
 
-    private void recordHistoryAndPublish(RepairOrder order, String previous, String changed, String note) {
+    private void recordHistoryAndPublish(RepairOrder order, OrderStatus previous, OrderStatus changed, String note) {
         Long changedBy = authUtil.getCurrentMemberId();
 
         statusHistoryRepository.save(OrderStatusHistory.builder()
@@ -171,9 +178,9 @@ public class ShopOrderService {
                 .getId();
     }
 
-    private List<String> filterImages(List<OrderImage> images, String type) {
+    private List<String> filterImages(List<OrderImage> images, OrderImage.ImageType type) {
         return images.stream()
-                .filter(i -> type.equals(i.getImageType()))
+                .filter(i -> i.getImageType() == type)
                 .map(OrderImage::getImageUrl)
                 .collect(Collectors.toList());
     }
@@ -181,11 +188,14 @@ public class ShopOrderService {
     private OrderListItemResponse toListItem(RepairOrder o) {
         return new OrderListItemResponse(
                 o.getId(), o.getOrderNo(), resolveCustomerName(o.getMemberId()),
-                o.getStatus(), o.getReservedVisitAt(), o.getCreatedAt()
+                o.getStatus(), o.getReservedVisitAt(), o.getCreatedAt(),
+                o.getDamageDescription()
         );
     }
 
     private String resolveCustomerName(Long memberId) {
-        return "고객#" + memberId;
+        return memberRepository.findById(memberId)
+                .map(m -> m.getName())
+                .orElse("고객#" + memberId);
     }
 }

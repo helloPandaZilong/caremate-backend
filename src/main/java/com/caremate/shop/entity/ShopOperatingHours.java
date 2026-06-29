@@ -1,17 +1,27 @@
 package com.caremate.shop.entity;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.LocalTime;
 
+/**
+ * shop_operating_hours 테이블 (ERD 4.3)
+ * UNIQUE (repair_shop_id, day_of_week)
+ * 방문 예약 가능 시간대 검증, NO_SHOW 판정 기준으로 사용된다.
+ */
 @Entity
-@Table(name = "shop_operating_hours")
+@Table(
+        name = "shop_operating_hours",
+        uniqueConstraints = @UniqueConstraint(columnNames = {"repair_shop_id", "day_of_week"})
+)
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class ShopOperatingHours {
 
     @Id
@@ -22,7 +32,8 @@ public class ShopOperatingHours {
     private Long repairShopId;
 
     /** 0=일 ~ 6=토 */
-    @Column(name = "day_of_week", nullable = false)
+    @JdbcTypeCode(SqlTypes.TINYINT)
+    @Column(name = "day_of_week", nullable = false, columnDefinition = "TINYINT")
     private Integer dayOfWeek;
 
     @Column(name = "open_time")
@@ -32,15 +43,6 @@ public class ShopOperatingHours {
     private LocalTime closeTime;
 
     @Column(name = "is_closed", nullable = false)
-    private Boolean isClosed;
-
-    @Builder
-    private ShopOperatingHours(Long repairShopId, Integer dayOfWeek,
-                                LocalTime openTime, LocalTime closeTime, Boolean isClosed) {
-        this.repairShopId = repairShopId;
-        this.dayOfWeek = dayOfWeek;
-        this.openTime = openTime;
-        this.closeTime = closeTime;
-        this.isClosed = isClosed;
-    }
+    @Builder.Default
+    private Boolean isClosed = false;
 }

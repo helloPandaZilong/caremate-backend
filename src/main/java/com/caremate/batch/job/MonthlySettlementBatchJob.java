@@ -154,10 +154,10 @@ public class MonthlySettlementBatchJob {
         payments.forEach(payment -> {
             List<InsuranceClaim> claims = insuranceClaimRepository.findByPaymentId(payment.getId());
             claims.forEach(claim -> {
-                if ("PACKAGE_READY".equals(claim.getStatus())) {
+                if (claim.getStatus() == InsuranceClaim.ClaimStatus.PACKAGE_READY) {
                     claim.markSettled();
                     insuranceClaimRepository.save(claim);
-                } else if ("CALCULATED".equals(claim.getStatus())) {
+                } else if (claim.getStatus() == InsuranceClaim.ClaimStatus.CALCULATED) {
                     // PACKAGE_READY 거치지 않은 건도 집계 대상이면 SETTLED 처리
                     claim.markPackageReady();
                     claim.markSettled();

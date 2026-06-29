@@ -68,7 +68,7 @@ public class JpaShopApprovalAdapter implements ShopApproval {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "수리점 정보를 찾을 수 없습니다."));
 
         // repair_shops.status = ACTIVE (변경 감지로 자동 UPDATE)
-        shop.setStatus(RepairShop.STATUS_ACTIVE);
+        shop.setStatus(RepairShop.ShopStatus.ACTIVE);
     }
 
     /** Member + RepairShop → PendingShop DTO 변환. repair_shops 레코드가 없으면 null 반환. */

@@ -1,25 +1,24 @@
 package com.caremate.shop.entity;
 
 import jakarta.persistence.*;
-import lombok.AccessLevel;
-import lombok.Builder;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.*;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * 4번 담당 도메인. 2번은 고객 화면용 조회만 수행.
+ * repair_shops 테이블 (ERD 4.2) - 13장 shop 도메인 패키지
+ * - members 1:1 (role = REPAIR_SHOP)
+ * - created_at 컬럼 없음 (members.created_at과 동일 취급)
  */
 @Entity
 @Table(name = "repair_shops")
 @Getter
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class RepairShop {
-
-    public static final String STATUS_ACTIVE = "ACTIVE";
-    public static final String STATUS_INACTIVE = "INACTIVE";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -28,7 +27,7 @@ public class RepairShop {
     @Column(name = "member_id", nullable = false)
     private Long memberId;
 
-    @Column(name = "business_number", nullable = false, length = 20)
+    @Column(name = "business_number", nullable = false, unique = true, length = 20)
     private String businessNumber;
 
     @Column(name = "shop_name", nullable = false, length = 100)
@@ -46,34 +45,21 @@ public class RepairShop {
     @Column(nullable = false, length = 20)
     private String phone;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
-    private String status;
+    private ShopStatus status;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
-    @Builder
-    private RepairShop(Long memberId, String businessNumber, String shopName, String address,
-                       BigDecimal latitude, BigDecimal longitude, String phone,
-                       String status, LocalDateTime updatedAt) {
-        this.memberId = memberId;
-        this.businessNumber = businessNumber;
-        this.shopName = shopName;
-        this.address = address;
-        this.latitude = latitude;
-        this.longitude = longitude;
-        this.phone = phone;
-        this.status = status != null ? status : STATUS_INACTIVE;
-        this.updatedAt = updatedAt != null ? updatedAt : LocalDateTime.now();
+    @PrePersist
+    @PreUpdate
+    void touch() {
+        this.updatedAt = LocalDateTime.now();
     }
 
     public boolean isActive() {
-        return STATUS_ACTIVE.equals(status);
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
-        this.updatedAt = LocalDateTime.now();
+        return ShopStatus.ACTIVE == this.status;
     }
 
     public void updateProfile(String shopName, String address, BigDecimal latitude,
@@ -83,6 +69,9 @@ public class RepairShop {
         this.latitude = latitude;
         this.longitude = longitude;
         this.phone = phone;
-        this.updatedAt = LocalDateTime.now();
+    }
+
+    public enum ShopStatus {
+        ACTIVE, INACTIVE
     }
 }

@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 public interface RepairShopRepository extends JpaRepository<RepairShop, Long> {
-    List<RepairShop> findAllByStatus(String status);
+    List<RepairShop> findAllByStatus(RepairShop.ShopStatus status);
     Optional<RepairShop> findByMemberId(Long memberId);
     boolean existsByBusinessNumber(String businessNumber);
 }

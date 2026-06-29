@@ -26,7 +26,7 @@ public class RepairShopService {
     private final ShopOperatingHoursRepository operatingHoursRepository;
 
     public List<RepairShopResponse> findAllActive() {
-        return repairShopRepository.findAllByStatus(RepairShop.STATUS_ACTIVE).stream()
+        return repairShopRepository.findAllByStatus(RepairShop.ShopStatus.ACTIVE).stream()
                 .map(RepairShopResponse::from)
                 .toList();
     }
@@ -36,11 +36,18 @@ public class RepairShopService {
         return RepairShopResponse.from(shop);
     }
 
-    public List<OperatingHoursResponse> findOperatingHours(Long shopId) {
+    public OperatingHoursResponse findOperatingHours(Long shopId) {
         getActiveShopOrThrow(shopId); // 존재 검증
-        return operatingHoursRepository.findAllByRepairShopIdOrderByDayOfWeekAsc(shopId).stream()
-                .map(OperatingHoursResponse::from)
+        List<ShopOperatingHours> hours = operatingHoursRepository.findByRepairShopIdOrderByDayOfWeek(shopId);
+        List<OperatingHoursResponse.OperatingHourItem> items = hours.stream()
+                .map(h -> new OperatingHoursResponse.OperatingHourItem(
+                        h.getDayOfWeek(),
+                        h.getOpenTime() == null ? null : h.getOpenTime().toString(),
+                        h.getCloseTime() == null ? null : h.getCloseTime().toString(),
+                        Boolean.TRUE.equals(h.getIsClosed())
+                ))
                 .toList();
+        return new OperatingHoursResponse(items);
     }
 
     /**
@@ -51,8 +58,10 @@ public class RepairShopService {
         DayOfWeek dow = visitAt.getDayOfWeek();
         int dbDayOfWeek = dow == DayOfWeek.SUNDAY ? 0 : dow.getValue();
 
-        ShopOperatingHours hours = operatingHoursRepository
-                .findByRepairShopIdAndDayOfWeek(shopId, dbDayOfWeek)
+        List<ShopOperatingHours> allHours = operatingHoursRepository.findByRepairShopIdOrderByDayOfWeek(shopId);
+        ShopOperatingHours hours = allHours.stream()
+                .filter(h -> h.getDayOfWeek() != null && h.getDayOfWeek() == dbDayOfWeek)
+                .findFirst()
                 .orElseThrow(() -> new BusinessException(ErrorCode.VALIDATION_ERROR,
                         "해당 요일의 운영시간이 정의되어 있지 않습니다: shopId=" + shopId + ", day=" + dbDayOfWeek));
 

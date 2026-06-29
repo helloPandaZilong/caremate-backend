@@ -1,8 +1,10 @@
 package com.caremate.order.dto;
 
+import com.caremate.order.entity.OrderStatus;
+
 public record OrderStatusChangeResponse(
         Long orderId,
-        String previousStatus,
-        String status
+        OrderStatus previousStatus,
+        OrderStatus status
 ) {
 }

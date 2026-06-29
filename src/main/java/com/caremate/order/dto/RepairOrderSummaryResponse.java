@@ -24,7 +24,7 @@ public class RepairOrderSummaryResponse {
                 .repairShopId(o.getRepairShopId())
                 .shopName(shopName)
                 .reservedVisitAt(o.getReservedVisitAt())
-                .status(o.getStatus())
+                .status(o.getStatus().name())
                 .createdAt(o.getCreatedAt())
                 .build();
     }

@@ -17,8 +17,8 @@ public class StatusHistoryResponse {
 
     public static StatusHistoryResponse from(OrderStatusHistory h) {
         return StatusHistoryResponse.builder()
-                .previousStatus(h.getPreviousStatus())
-                .changedStatus(h.getChangedStatus())
+                .previousStatus(h.getPreviousStatus().name())
+                .changedStatus(h.getChangedStatus().name())
                 .changedBy(h.getChangedBy())
                 .note(h.getNote())
                 .changedAt(h.getChangedAt())

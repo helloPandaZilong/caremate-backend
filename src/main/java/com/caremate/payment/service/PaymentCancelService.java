@@ -18,6 +18,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.Set;
 
 @Slf4j
@@ -31,7 +33,8 @@ public class PaymentCancelService {
     private final InsuranceClaimRepository insuranceClaimRepository;
     private final ApplicationEventPublisher eventPublisher;
 
-    private static final Set<String> NON_CANCELABLE_STATUSES = Set.of(
+    // 환불 불가 상태 (CLAIM_REQUESTED 이후)
+    private static final Set<OrderStatus> NON_CANCELABLE_STATUSES = EnumSet.of(
             OrderStatus.CLAIM_REQUESTED,
             OrderStatus.CLAIM_COMPLETED
     );
@@ -53,7 +56,7 @@ public class PaymentCancelService {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
-        if (!OrderStatus.PAYMENT_COMPLETED.equals(order.getStatus())) {
+        if (order.getStatus() != OrderStatus.PAYMENT_COMPLETED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
@@ -66,8 +69,10 @@ public class PaymentCancelService {
         payment.resetExpectedRefundAmount();
         paymentRepository.save(payment);
 
-        String previousStatus = order.getStatus();
-        order.changeStatus(OrderStatus.REPAIR_DONE);
+        // 9. repair_orders.status → REPAIR_DONE 롤백
+        OrderStatus previousStatus = order.getStatus();
+        order.setStatus(OrderStatus.REPAIR_DONE);
+        order.setUpdatedAt(LocalDateTime.now());
         repairOrderRepository.save(order);
 
         orderStatusHistoryRepository.save(OrderStatusHistory.builder()
@@ -81,10 +86,12 @@ public class PaymentCancelService {
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 this, order.getId(), memberId, previousStatus, OrderStatus.REPAIR_DONE, null));
 
+        log.info("[결제 취소 완료] paymentId={}, orderId={} → REPAIR_DONE 롤백", paymentId, order.getId());
+
         return PaymentCancelResponse.builder()
                 .orderId(order.getId())
                 .orderNo(order.getOrderNo())
-                .status(OrderStatus.REPAIR_DONE)
+                .status(OrderStatus.REPAIR_DONE.name())
                 .build();
     }
 }

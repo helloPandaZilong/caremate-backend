@@ -30,7 +30,7 @@ public class PaymentFailService {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        if (!OrderStatus.REPAIR_DONE.equals(order.getStatus())) {
+        if (order.getStatus() != OrderStatus.REPAIR_DONE) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
@@ -40,7 +40,7 @@ public class PaymentFailService {
         return PaymentFailResponse.builder()
                 .orderId(orderId)
                 .orderNo(order.getOrderNo())
-                .status(order.getStatus())
+                .status(order.getStatus().name())
                 .build();
     }
 }

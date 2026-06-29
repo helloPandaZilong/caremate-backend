@@ -98,7 +98,7 @@ public class SettlementEngineImpl implements SettlementEngine {
                             .claimOrder(r.getClaimOrder())
                             .baseAmount(r.getBaseAmount())
                             .expectedAmount(r.getExpectedAmount())
-                            .status("CALCULATED")
+                            .status(InsuranceClaim.ClaimStatus.CALCULATED)
                             .claimMonth(claimMonth)
                             .createdAt(java.time.LocalDateTime.now())
                             .build())
@@ -134,7 +134,7 @@ public class SettlementEngineImpl implements SettlementEngine {
                         .claimId(c.getId())
                         .claimOrder(c.getClaimOrder())
                         .expectedAmount(c.getExpectedAmount())
-                        .status(c.getStatus())
+                        .status(c.getStatus().name())
                         .build())
                 .toList();
         int total = claims.stream().mapToInt(InsuranceClaim::getExpectedAmount).sum();
