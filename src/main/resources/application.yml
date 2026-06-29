@@ -67,6 +67,11 @@ oauth2:
     # openid는 ID 토큰 발급에 필요, profile/email은 사용자 정보 접근 범위
     scope: "openid profile email"
 
+gemini:
+  api:
+    key: ${GEMINI_API_KEY}
+    url: https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent
+
 mybatis:
   mapper-locations: classpath:mapper/*.xml
   configuration:
