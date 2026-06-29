@@ -26,7 +26,7 @@ spring:
 
   mongodb:
     uri: ${MONGO_URI}
-    database: caremate_audit
+    database: ${MONGO_DATABASE:caremate_audit}
 
   servlet:
     multipart:
@@ -48,7 +48,7 @@ spring:
         secret-key: ${AWS_SECRET_KEY:dummy-secret-key}
 
 jwt:
-  secret: ${JWT_SECRET:Y2FyZW1hdGUtc3VwZXItc2VjcmV0LWtleS1mb3Itaml3dC1obWFjLXNoYTI1Ni1taW4tMzJieXRlcw==}
+  secret: ${JWT_SECRET}
   access-expiration: 1800000
   refresh-expiration: 604800000
 
@@ -66,6 +66,11 @@ oauth2:
     userinfo-uri: https://openidconnect.googleapis.com/v1/userinfo
     # openid는 ID 토큰 발급에 필요, profile/email은 사용자 정보 접근 범위
     scope: "openid profile email"
+
+gemini:
+  api:
+    key: ${GEMINI_API_KEY}
+    url: https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml

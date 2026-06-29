@@ -18,6 +18,9 @@ public interface RepairOrderClaimPort {
 
     OrderClaimContext loadForClaim(Long repairOrderId, Long requesterId);
 
+    /** 관리자 재시도용 — 소유자 검증 없이 컨텍스트 로드 */
+    OrderClaimContext loadForRetry(Long repairOrderId);
+
     void markClaimRequested(Long repairOrderId);
 
     void markClaimCompleted(Long repairOrderId);
@@ -28,6 +31,7 @@ public interface RepairOrderClaimPort {
             String currentStatus,
             String orderNo,
             String customerName,
+            Long memberId,           // 알림 수신자 (고객 원클릭 시 requesterId, 재시도 시 주문 소유자)
             Long paymentId,
             int partsCost,
             int laborCost,
