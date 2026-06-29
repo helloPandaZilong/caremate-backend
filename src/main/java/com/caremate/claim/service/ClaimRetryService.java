@@ -10,7 +10,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * POST /api/admin/claims/packages/retry — 청구 패키지 실패 재시도.
@@ -88,9 +90,11 @@ public class ClaimRetryService {
      */
     private List<RepairOrder> resolveTargets(ClaimRetryRequest request) {
         if (request.isRetryAll()) {
-            // 전체 실패 건 조회
+            // 패키지된 orderId 를 한 번에 조회 후 Set 필터링 (N+1 방지)
+            Set<Long> packagedOrderIds = new HashSet<>(
+                    claimPackageLogRepository.findAllPackagedOrderIds());
             return repairOrderRepository.findAllClaimRequestedOrders().stream()
-                    .filter(o -> !claimPackageLogRepository.existsByRepairOrderId(o.getId()))
+                    .filter(o -> !packagedOrderIds.contains(o.getId()))
                     .toList();
         }
 
