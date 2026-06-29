@@ -1,6 +1,7 @@
 package com.caremate.claim.service;
 
 import com.caremate.claim.dto.ClaimMonitoringResponse;
+import com.caremate.claim.repository.ClaimPackageLogRepository;
 import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.repository.RepairOrderRepository;
@@ -30,6 +31,7 @@ public class ClaimMonitoringService {
             DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private final RepairOrderRepository repairOrderRepository;
+    private final ClaimPackageLogRepository claimPackageLogRepository;
 
     public ClaimMonitoringResponse getMonitoring() {
 
@@ -37,15 +39,20 @@ public class ClaimMonitoringService {
         long completed = repairOrderRepository.countByStatus(OrderStatus.CLAIM_COMPLETED);
         long pending   = repairOrderRepository.countByStatus(OrderStatus.PAYMENT_COMPLETED);
 
-        // 2) 실패 건 = CLAIM_REQUESTED + claim_package_logs 미존재
-        List<RepairOrder> failedOrders = repairOrderRepository.findFailedClaimOrders();
+        // 2) 실패 건 = CLAIM_REQUESTED 상태 중 claim_package_logs 미존재
+        //    (패키지 생성 도중 예외로 롤백되어 멈춰있는 건)
+        List<RepairOrder> claimRequestedOrders =
+                repairOrderRepository.findAllClaimRequestedOrders();
+        List<RepairOrder> failedOrders = claimRequestedOrders.stream()
+                .filter(o -> !claimPackageLogRepository.existsByRepairOrderId(o.getId()))
+                .toList();
         int failedCount = failedOrders.size();
 
         // 3) 전체 대상 = 대기 + 실패 + 완료
         int total = (int) (pending + failedCount + completed);
 
-        // 4) 성공률 / 실패율 (고객 미요청 건 제외, 소수점 둘째 자리)
-        int processed = (int) completed + failedCount; // 실제 시도된 건
+        // 4) 성공률 / 실패율 — 실제 시도된 건(완료 + 실패) 기준
+        int processed = (int) completed + failedCount;
         double successRate = processed == 0 ? 0.0 : round((double) completed / processed * 100);
         double failureRate = processed == 0 ? 0.0 : round((double) failedCount / processed * 100);
 
