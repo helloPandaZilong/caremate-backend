@@ -1,5 +1,6 @@
 package com.caremate.order.repository;
 
+import com.caremate.claim.entity.ClaimPackageLog;
 import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.RepairOrder;
 import jakarta.persistence.LockModeType;
@@ -47,4 +48,21 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
 
     /** NoShowScheduler 대상: ACCEPTED 상태이면서 reserved_visit_at 가 threshold 이전(=2시간 경과)인 건 */
     List<RepairOrder> findByStatusAndReservedVisitAtBefore(OrderStatus status, LocalDateTime threshold);
+
+    /** 관리자 청구 모니터링 — 특정 상태 건수 */
+    long countByStatus(OrderStatus status);
+
+    /**
+     * 관리자 청구 모니터링 — 실패 건 조회.
+     * CLAIM_REQUESTED 상태이면서 claim_package_logs 에 기록이 없는 건 = 패키지 생성 실패로 멈춘 건.
+     */
+    @Query("""
+            SELECT o FROM RepairOrder o
+            WHERE o.status = 'CLAIM_REQUESTED'
+              AND NOT EXISTS (
+                  SELECT 1 FROM ClaimPackageLog l WHERE l.repairOrderId = o.id
+              )
+            ORDER BY o.createdAt DESC
+            """)
+    List<RepairOrder> findFailedClaimOrders();
 }
