@@ -97,7 +97,7 @@ public class RepairOrderService {
                 OrderImage img = OrderImage.builder()
                         .repairOrderId(order.getId())
                         .imageType(OrderImage.ImageType.BEFORE_REPAIR)
-                        .imageUrl(url)
+                        .imageKey(url)
                         .build();
                 savedImages.add(orderImageRepository.save(img));
             }
