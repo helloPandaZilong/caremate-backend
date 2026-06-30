@@ -58,6 +58,19 @@ public class RepairShop {
         this.updatedAt = LocalDateTime.now();
     }
 
+    public boolean isActive() {
+        return ShopStatus.ACTIVE == this.status;
+    }
+
+    public void updateProfile(String shopName, String address, BigDecimal latitude,
+                               BigDecimal longitude, String phone) {
+        this.shopName = shopName;
+        this.address = address;
+        this.latitude = latitude;
+        this.longitude = longitude;
+        this.phone = phone;
+    }
+
     public enum ShopStatus {
         ACTIVE, INACTIVE
     }

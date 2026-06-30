@@ -12,10 +12,22 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> {
+
+    // ── 고객용 주문 조회(RepairOrderService)에서 사용 ──
+    Page<RepairOrder> findAllByMemberIdOrderByCreatedAtDesc(Long memberId, Pageable pageable);
+
+    Optional<RepairOrder> findByIdAndMemberId(Long id, Long memberId);
+
+    @Query("select o from RepairOrder o where o.memberId = :memberId and o.status in :statuses")
+    List<RepairOrder> findInProgressByMember(@Param("memberId") Long memberId,
+                                             @Param("statuses") Collection<OrderStatus> statuses);
+
+    boolean existsByOrderNo(String orderNo);
 
     /**
      * 접수 목록 필터 검색 (status, date는 선택값).
@@ -47,4 +59,37 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
 
     /** NoShowScheduler 대상: ACCEPTED 상태이면서 reserved_visit_at 가 threshold 이전(=2시간 경과)인 건 */
     List<RepairOrder> findByStatusAndReservedVisitAtBefore(OrderStatus status, LocalDateTime threshold);
+
+    /** 관리자 청구 모니터링 — 특정 상태 건수 */
+    long countByStatus(OrderStatus status);
+
+    /**
+     * 관리자 청구 모니터링 — CLAIM_REQUESTED 상태인 전체 건 조회.
+     * 이 중 claim_package_logs 미존재 건을 Service 레이어에서 필터링한다.
+     */
+    @Query("SELECT o FROM RepairOrder o WHERE o.status = 'CLAIM_REQUESTED' ORDER BY o.createdAt DESC")
+    List<RepairOrder> findAllClaimRequestedOrders();
+
+    interface NoShowWarningTarget {
+        Long getOrderId();
+        Long getShopMemberId();
+        String getOrderNo();
+        LocalDateTime getReservedVisitAt();
+    }
+
+    @Query(value = """
+        SELECT ro.id AS orderId,
+               rs.member_id AS shopMemberId,
+               ro.order_no AS orderNo,
+               ro.reserved_visit_at AS reservedVisitAt
+        FROM repair_orders ro
+        JOIN repair_shops rs ON rs.id = ro.repair_shop_id
+        WHERE ro.status = 'ACCEPTED'
+          AND ro.reserved_visit_at <= :warningThreshold
+          AND ro.reserved_visit_at > :noShowThreshold
+        """, nativeQuery = true)
+    List<NoShowWarningTarget> findNoShowWarningTargets(
+            @Param("warningThreshold") LocalDateTime warningThreshold,
+            @Param("noShowThreshold") LocalDateTime noShowThreshold
+    );
 }
