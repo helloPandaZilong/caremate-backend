@@ -12,10 +12,22 @@ import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
 public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> {
+
+    // ── 고객용 주문 조회(RepairOrderService)에서 사용 ──
+    Page<RepairOrder> findAllByMemberIdOrderByCreatedAtDesc(Long memberId, Pageable pageable);
+
+    Optional<RepairOrder> findByIdAndMemberId(Long id, Long memberId);
+
+    @Query("select o from RepairOrder o where o.memberId = :memberId and o.status in :statuses")
+    List<RepairOrder> findInProgressByMember(@Param("memberId") Long memberId,
+                                             @Param("statuses") Collection<OrderStatus> statuses);
+
+    boolean existsByOrderNo(String orderNo);
 
     /**
      * 접수 목록 필터 검색 (status, date는 선택값).
