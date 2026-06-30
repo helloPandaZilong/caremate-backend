@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 
 @Getter
 @Builder
-public class InsuranceClaimResponse {
+public class CustomerInsuranceClaimResponse {
 
     private Long claimId;
     private Long paymentId;
@@ -19,8 +19,8 @@ public class InsuranceClaimResponse {
     private String claimMonth;       // 정산 연월 (예: 2026-06)
     private LocalDateTime createdAt;
 
-    public static InsuranceClaimResponse from(InsuranceClaim claim) {
-        return InsuranceClaimResponse.builder()
+    public static CustomerInsuranceClaimResponse from(InsuranceClaim claim) {
+        return CustomerInsuranceClaimResponse.builder()
                 .claimId(claim.getId())
                 .paymentId(claim.getPaymentId())
                 .claimOrder(claim.getClaimOrder())
