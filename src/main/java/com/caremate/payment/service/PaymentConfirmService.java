@@ -8,6 +8,8 @@ import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.event.OrderStatusChangedEvent;
 import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.order.repository.RepairOrderRepository;
+import com.caremate.payment.client.TossPaymentsClient;
+import com.caremate.payment.client.dto.TossPaymentResponse;
 import com.caremate.payment.dto.PaymentConfirmRequest;
 import com.caremate.payment.dto.PaymentConfirmResponse;
 import com.caremate.payment.entity.Payment;
@@ -35,12 +37,13 @@ public class PaymentConfirmService {
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final SettlementEngine settlementEngine;
     private final ApplicationEventPublisher eventPublisher;
+    private final TossPaymentsClient tossPaymentsClient;
 
     /**
      * 결제 승인 콜백 — 단일 @Transactional
      * 기획서 9.5 트랜잭션 원칙 준수:
      * 0. 멱등 가드
-     * 1. PG 재검증
+     * 1. 토스페이먼츠 결제 승인 API 재검증 (PG 단건 재검증)
      * 2. payments 저장
      * 3. repair_orders.status → PAYMENT_COMPLETED
      * 4. order_status_histories INSERT
@@ -73,8 +76,7 @@ public class PaymentConfirmService {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
-        // 3. PG 재검증 — 총수리비와 결제 금액 일치 확인
-        //    (실제 PG 연동 시 PG 단건조회 API로 교체)
+        // 3. 결제 금액 사전 검증 — 클라이언트가 보낸 amount와 우리 시스템의 총수리비 비교
         int totalRepairCost = repairReportRepository.findByRepairOrderId(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND))
                 .getTotalRepairCost();
@@ -83,8 +85,37 @@ public class PaymentConfirmService {
             throw new BusinessException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
         }
 
-        // 4. payments 저장 (PG 영수증 URL은 실제 PG 연동 시 PG 응답값으로 교체)
-        String pgReceiptUrl = "https://pg-receipt.caremate.com/" + request.getPaymentKey();
+        // 4. 토스페이먼츠 결제 승인 API 재검증 (18.9) — 클라이언트 신호만 단독 신뢰하지 않는다.
+        //    토스 기준 orderId는 ready 단계에서 발급한 결제 시도 전용 tossOrderId(=request.tossOrderId)이며,
+        //    repair_orders.order_no와 다르다(토스 orderId는 영구 1회용이라 재시도마다 새로 발급되므로).
+        String tossOrderId = request.getTossOrderId();
+        if (!tossOrderId.startsWith(order.getOrderNo() + "-")) {
+            // 다른 주문에서 발급된 tossOrderId를 이 주문에 끼워 넣는 것을 방지(방어적 검증)
+            log.error("[결제 승인] tossOrderId가 해당 주문 소속이 아님 — orderNo={}, tossOrderId={}",
+                    order.getOrderNo(), tossOrderId);
+            throw new BusinessException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
+        }
+
+        TossPaymentResponse tossResponse = tossPaymentsClient.confirm(
+                request.getPaymentKey(), tossOrderId, request.getAmount());
+
+        // 토스 응답의 orderId·금액이 우리 쪽 값과 일치하는지 서버-서버 간 이중 검증
+        if (!tossOrderId.equals(tossResponse.orderId())
+                || tossResponse.totalAmount() == null
+                || tossResponse.totalAmount() != request.getAmount()) {
+            log.error("[결제 승인] 토스 응답 불일치 — tossOrderId={}, responseOrderId={}, tossAmount={}",
+                    tossOrderId, tossResponse.orderId(), tossResponse.totalAmount());
+            throw new BusinessException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
+        }
+        if (!"DONE".equals(tossResponse.status())) {
+            throw new BusinessException(ErrorCode.PG_CONFIRM_FAILED,
+                    "결제가 완료되지 않았습니다. (status=" + tossResponse.status() + ")");
+        }
+
+        // 5. payments 저장 — 토스 응답값(영수증 URL·paymentKey)을 그대로 사용
+        String pgReceiptUrl = (tossResponse.receipt() != null && tossResponse.receipt().url() != null)
+                ? tossResponse.receipt().url()
+                : "https://dashboard.tosspayments.com/payments/" + tossResponse.paymentKey();
         Payment payment = Payment.builder()
                 .repairOrderId(orderId)
                 .memberId(memberId)
@@ -92,17 +123,18 @@ public class PaymentConfirmService {
                 .expectedRefundAmount(0)
                 .paymentMethod("PG")
                 .pgReceiptUrl(pgReceiptUrl)
+                .paymentKey(tossResponse.paymentKey())
                 .paidAt(LocalDateTime.now())
                 .build();
         paymentRepository.save(payment);
 
-        // 5. repair_orders.status → PAYMENT_COMPLETED
+        // 6. repair_orders.status → PAYMENT_COMPLETED
         OrderStatus previousStatus = order.getStatus();
         order.setStatus(OrderStatus.PAYMENT_COMPLETED);
         order.setUpdatedAt(LocalDateTime.now());
         repairOrderRepository.save(order);
 
-        // 6. order_status_histories INSERT
+        // 7. order_status_histories INSERT
         orderStatusHistoryRepository.save(OrderStatusHistory.builder()
                 .repairOrderId(orderId)
                 .previousStatus(previousStatus)
@@ -111,7 +143,7 @@ public class PaymentConfirmService {
                 .note("PG 결제 승인 완료")
                 .build());
 
-        // 7. SettlementEngine 호출 → insurance_claims 저장 (5번 담당)
+        // 8. SettlementEngine 호출 → insurance_claims 저장 (5번 담당)
         //    실패 시 BusinessException → 전체 롤백
         SettlementResult result;
         try {
@@ -121,11 +153,11 @@ public class PaymentConfirmService {
             throw e; // 전체 롤백
         }
 
-        // 8. payments.expected_refund_amount 갱신
+        // 9. payments.expected_refund_amount 갱신
         payment.updateExpectedRefundAmount(result.getTotalExpectedRefundAmount());
         paymentRepository.save(payment);
 
-        // 9. 상태 변경 이벤트 발행 → 3번이 AFTER_COMMIT으로 알림 발송
+        // 10. 상태 변경 이벤트 발행 → 3번이 AFTER_COMMIT으로 알림 발송
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 this, orderId, memberId, previousStatus, OrderStatus.PAYMENT_COMPLETED, null));
 
