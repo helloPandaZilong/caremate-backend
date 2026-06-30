@@ -5,7 +5,6 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import com.caremate.order.dto.RepairOrderCreateRequest;
 import com.caremate.order.dto.RepairOrderResponse;
 import com.caremate.order.dto.RepairOrderSummaryResponse;
-import com.caremate.order.dto.StatusHistoryResponse;
 import com.caremate.order.service.RepairOrderService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -57,12 +56,5 @@ public class CustomerRepairOrderController {
             @PathVariable Long orderId) {
         repairOrderService.cancel(memberId, orderId);
         return ApiResponse.success();
-    }
-
-    @GetMapping("/{orderId}/status-histories")
-    public ApiResponse<List<StatusHistoryResponse>> statusHistories(
-            @AuthenticationPrincipal Long memberId,
-            @PathVariable Long orderId) {
-        return ApiResponse.success(repairOrderService.findStatusHistories(memberId, orderId));
     }
 }
