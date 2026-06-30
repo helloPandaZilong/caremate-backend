@@ -31,8 +31,15 @@ public class NotificationMessageTemplate {
             return "A/S 접수가 반려되었습니다. 접수번호 " + e.orderNo()
                     + ", 사유: " + safe(e.reason());
         }
+        if (event instanceof NoShowWarningEvent e) {
+            return "예약 접수번호 " + e.orderNo()
+                    + " 건이 아직 수리 시작 처리되지 않았습니다. "
+                    + "고객이 방문했다면 [수리 시작]을 눌러주세요. "
+                    + "자동 노쇼 예정 시각: " + DATE_TIME.format(e.noShowAt());
+        }
         if (event instanceof NoShowEvent e) {
             return "예약 시간에 방문이 확인되지 않아 노쇼 처리되었습니다. 접수번호 " + e.orderNo()
+                    + ", 센터 " + e.shopName()
                     + ", 예약일시 " + DATE_TIME.format(e.reservedVisitAt());
         }
         if (event instanceof PaymentRequestedEvent e) {
