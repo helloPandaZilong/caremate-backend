@@ -24,6 +24,11 @@ public class PaymentReadyService {
     private final RepairOrderRepository repairOrderRepository;
     private final RepairReportRepository repairReportRepository;
 
+    /**
+     * 결제 준비 — 토스페이먼츠는 별도 서버 API 호출(ready) 없이 FE SDK가 직접 결제창을 띄우는
+     * 구조이므로, 여기서는 토스 SDK(requestPayment) 호출에 필요한 정보만 생성·검증해 반환한다.
+     * (18.9: ready는 서버가 결제 식별자(orderId)와 금액을 생성해 반환 → FE가 PG SDK 호출)
+     */
     @Transactional(readOnly = true)
     public PaymentReadyResponse ready(Long memberId, PaymentReadyRequest request) {
         Long orderId = request.getOrderId();
@@ -51,13 +56,20 @@ public class PaymentReadyService {
         RepairReport report = repairReportRepository.findByRepairOrderId(orderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
 
-        // 6. PG 결제 식별자 생성 (실제 PG 연동 시 PG사 SDK로 교체)
-        String paymentKey = "PAY-" + UUID.randomUUID().toString().replace("-", "").substring(0, 16).toUpperCase();
+        // 6. 토스 SDK 파라미터 생성
+        //    - 토스 orderId는 승인/취소 여부와 무관하게 한 번 쓰면 영구 재사용 불가하므로,
+        //      order_no를 그대로 쓰지 않고 결제 시도마다 고유한 suffix를 붙여 매번 새로 발급한다.
+        //      (실패 후 재시도, 환불 후 재결제 등 동일 주문의 반복 결제 시도를 지원하기 위함)
+        //    - customerKey: 회원별 고유 식별값(2~50자, 영문/숫자/-/_/./@ 허용)
+        String tossOrderId = order.getOrderNo() + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase();
+        String customerKey = "CUSTOMER-" + memberId;
 
         return PaymentReadyResponse.builder()
                 .orderId(orderId)
                 .orderNo(order.getOrderNo())
-                .paymentKey(paymentKey)
+                .tossOrderId(tossOrderId)
+                .orderName("CareMate A/S 수리비 (" + order.getOrderNo() + ")")
+                .customerKey(customerKey)
                 .amount(report.getTotalRepairCost())
                 .build();
     }
