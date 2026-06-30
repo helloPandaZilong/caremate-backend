@@ -18,6 +18,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * 결제 데이터 무결성 감사 서비스.
@@ -129,6 +130,14 @@ public class IntegrityService {
                 integrityLogRepository.findByStatusOrderByScannedAtDesc(status, pageable)
                         .map(PaymentIntegrityLogResponse::from)
         );
+    }
+
+    public PageResponse<PaymentIntegrityLogResponse> getLogsByPaymentId(Long paymentId) {
+        Optional<PaymentIntegrityLog> found = integrityLogRepository.findByPaymentId(paymentId);
+        if (found.isEmpty()) {
+            return PageResponse.empty();
+        }
+        return PageResponse.ofSingle(PaymentIntegrityLogResponse.from(found.get()));
     }
 
     public long getTamperedCount() {

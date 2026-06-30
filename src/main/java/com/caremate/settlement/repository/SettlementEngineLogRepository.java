@@ -1,6 +1,8 @@
 package com.caremate.settlement.repository;
 
 import com.caremate.settlement.entity.SettlementEngineLog;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
@@ -11,4 +13,12 @@ import java.util.List;
 public interface SettlementEngineLogRepository extends JpaRepository<SettlementEngineLog, Long> {
 
     List<SettlementEngineLog> findByRepairOrderIdOrderByExecutedAtDesc(Long repairOrderId);
+
+    Page<SettlementEngineLog> findAllByOrderByExecutedAtDesc(Pageable pageable);
+
+    Page<SettlementEngineLog> findByStatusOrderByExecutedAtDesc(SettlementEngineLog.LogStatus status, Pageable pageable);
+
+    Page<SettlementEngineLog> findByRepairOrderIdOrderByExecutedAtDesc(Long repairOrderId, Pageable pageable);
+
+    Page<SettlementEngineLog> findByRepairOrderIdAndStatusOrderByExecutedAtDesc(Long repairOrderId, SettlementEngineLog.LogStatus status, Pageable pageable);
 }

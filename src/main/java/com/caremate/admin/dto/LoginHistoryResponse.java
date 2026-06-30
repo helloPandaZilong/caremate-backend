@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 public record LoginHistoryResponse(
         String name,
         String email,
+        String role,
         boolean success,
         String ipAddress,
         String userAgent,
@@ -28,6 +29,7 @@ public record LoginHistoryResponse(
         return new LoginHistoryResponse(
                 history.getName(),
                 history.getEmail(),
+                history.getRole(),
                 history.isSuccess(),
                 history.getIpAddress(),
                 history.getUserAgent(),
