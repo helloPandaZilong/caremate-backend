@@ -74,4 +74,13 @@ public class RepairOrder {
     void onUpdate() {
         this.updatedAt = LocalDateTime.now();
     }
+
+    public void changeStatus(OrderStatus newStatus) {
+        this.status = newStatus;
+    }
+
+    public void reject(OrderStatus newStatus, String reason) {
+        this.status = newStatus;
+        this.rejectedReason = reason;
+    }
 }

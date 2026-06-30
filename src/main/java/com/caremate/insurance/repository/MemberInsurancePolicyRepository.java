@@ -3,9 +3,16 @@ package com.caremate.insurance.repository;
 import com.caremate.insurance.entity.MemberInsurancePolicy;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-/**
- * [가정/참고용] insurance 도메인(2번) 소유 리포지토리.
- * 2번 구현시 교체예정
- */
+import java.util.List;
+import java.util.Optional;
+
 public interface MemberInsurancePolicyRepository extends JpaRepository<MemberInsurancePolicy, Long> {
+
+    List<MemberInsurancePolicy> findAllByMemberIdAndStatusNot(Long memberId, String excludedStatus);
+
+    List<MemberInsurancePolicy> findAllByMemberIdAndStatus(Long memberId, String status);
+
+    Optional<MemberInsurancePolicy> findByIdAndMemberId(Long id, Long memberId);
+
+    boolean existsByMemberIdAndProviderTypeAndStatus(Long memberId, String providerType, String status);
 }
