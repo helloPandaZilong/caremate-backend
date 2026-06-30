@@ -21,6 +21,8 @@ public interface SettlementInputPort {
 
     record SettlementInput(
             int totalPaidAmount,
-            String insuranceSnapshotJson
+            String insuranceSnapshotJson,
+            Long memberId,    // 알림 수신자 (고객)
+            String orderNo    // 알림 표시용 주문번호
     ) {}
 }
