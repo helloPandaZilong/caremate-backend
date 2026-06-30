@@ -6,9 +6,14 @@
 --   2. 백엔드 실행 불필요 — 비밀번호 해시가 이 파일에 하드코딩되어 있습니다.
 --
 -- 테스트 계정:
---   user@test.com  / 1234qwer!  → CUSTOMER
+--   test@test.com  / 1234qwer!  → CUSTOMER (홍길동)
 --   shop@test.com  / 1234qwer!  → REPAIR_SHOP (케어메이트 풍동점)
 --   admin@test.com / 1234qwer!  → ADMIN (DataInitializer가 생성, 이 파일에는 없음)
+--
+-- 주요 테스트 주문 (test@test.com / 풍동점):
+--   CM-2026-FLOW-001 : REPAIR_DONE    → 토스 결제 테스트 대상
+--   CM-2026-FLOW-002 : PAYMENT_COMPLETED → 보험 청구 테스트 대상 (더미 결제)
+--   CM-2026-FLOW-003 : CLAIM_COMPLETED   → 완결 참조 데이터   (더미 결제)
 --
 -- 테이블 의존 순서:
 --   members → repair_shops → shop_operating_hours → repair_orders
@@ -20,7 +25,6 @@
 -- ──────────────────────────────────────────────────────────────────
 -- 0. 재실행 시 기존 테스트 데이터 정리 (FK 역순)
 -- ──────────────────────────────────────────────────────────────────
--- repair_shops(10,11)을 참조하는 repair_orders 연쇄 삭제 (FK 역순)
 DELETE FROM settlement_engine_logs  WHERE repair_order_id IN (SELECT id FROM (SELECT id FROM repair_orders WHERE repair_shop_id IN (10, 11)) t);
 DELETE FROM claim_package_logs      WHERE repair_order_id IN (SELECT id FROM (SELECT id FROM repair_orders WHERE repair_shop_id IN (10, 11)) t);
 DELETE FROM repair_reports          WHERE repair_order_id IN (SELECT id FROM (SELECT id FROM repair_orders WHERE repair_shop_id IN (10, 11)) t);
@@ -45,7 +49,7 @@ VALUES
   (101, 'customer2@test.com', @pw, '이지현',     '010-2345-6789', 'CUSTOMER',    'ACTIVE', 'local', NULL, NOW(), NOW()),
   (102, 'customer3@test.com', @pw, '박성훈',     '010-3456-7890', 'CUSTOMER',    'ACTIVE', 'local', NULL, NOW(), NOW()),
   (103, 'shop5@test.com',     @pw, '강수리',     '010-4567-8901', 'REPAIR_SHOP', 'ACTIVE', 'local', NULL, NOW(), NOW()),
-  (104, 'user@test.com',      @pw, '홍길동',     '010-0000-0001', 'CUSTOMER',    'ACTIVE', 'local', NULL, NOW(), NOW()),
+  (104, 'test@test.com',      @pw, '홍길동',     '010-0000-0001', 'CUSTOMER',    'ACTIVE', 'local', NULL, NOW(), NOW()),
   (105, 'shop@test.com',      @pw, '테스트수리점','010-0000-0002','REPAIR_SHOP', 'ACTIVE', 'local', NULL, NOW(), NOW());
 
 -- ──────────────────────────────────────────────────────────────────
@@ -80,15 +84,39 @@ VALUES
   (11, 6, '09:00', '14:00', FALSE);
 
 -- ──────────────────────────────────────────────────────────────────
--- 4. 수리 주문 (감사·DLQ 테스트용)
+-- 4. 회원 보험 가입 내역
+--   insurance_product id: 1=KT, 2=SKT, 3=현대카드, 4=하나카드
+-- ──────────────────────────────────────────────────────────────────
+INSERT INTO member_insurance_policies
+  (id, member_id, insurance_product_id, provider_type, policy_number,
+   start_date, end_date, annual_claim_count, annual_claimed_amount, status, created_at, updated_at)
+VALUES
+  (1, 100, 2, 'TELECOM', 'SKT-20260101-0100', '2026-01-01', '2026-12-31', 0,      0, 'ACTIVE',  NOW(), NOW()),
+  (2, 101, 1, 'TELECOM', 'KT-20260315-0101',  '2026-03-15', '2027-03-14', 1, 150000, 'ACTIVE',  NOW(), NOW()),
+  (3, 102, 3, 'CARD',    'HD-20250501-0102',  '2025-05-01', '2026-05-01', 1,  70000, 'EXPIRED', NOW(), NOW()),
+  -- test@test.com(홍길동) 테스트용 보험 2개 — FLOW 주문의 insurance_snapshot에서 참조
+  (4, 104, 1, 'TELECOM', 'KT-20260101-0104',  '2026-01-01', '2026-12-31', 1, 112500, 'ACTIVE',  NOW(), NOW()),
+  (5, 104, 4, 'CARD',    'HC-20260101-0104',  '2026-01-01', '2026-12-31', 1,   7500, 'ACTIVE',  NOW(), NOW());
+
+-- ──────────────────────────────────────────────────────────────────
+-- 5. 수리 주문
+--   [강남점 기존 데이터]
 --   1001: PAYMENT_COMPLETED — 청구 미완료
 --   1002: CLAIM_COMPLETED   — 청구 완료
 --   1003: CLAIM_COMPLETED   — 청구 완료
+--
+--   [풍동점 플로우 테스트 — test@test.com / 홍길동]
+--   1004: REPAIR_DONE       → 토스 SDK 결제 테스트 대상
+--   1005: PAYMENT_COMPLETED → 보험 청구 테스트 대상 (더미 결제 포함)
+--   1006: CLAIM_COMPLETED   → 완결 참조 데이터       (더미 결제 포함)
 -- ──────────────────────────────────────────────────────────────────
+SET @snap_flow = '[{"policyId":4,"providerType":"TELECOM","providerName":"KT","claimOrder":1,"coveragePerIncident":700000,"annualLimit":700000,"annualClaimLimit":3,"selfPayType":"RATE","selfPayAmount":0,"selfPayRate":25.00,"minSelfPayAmount":30000,"claimChannelType":"WEBSITE","claimChannelValue":"https://www.ktphoneins.com"},{"policyId":5,"providerType":"CARD","providerName":"하나카드","claimOrder":2,"coveragePerIncident":100000,"annualLimit":100000,"annualClaimLimit":2,"selfPayType":"FIXED","selfPayAmount":30000,"selfPayRate":0.00,"minSelfPayAmount":0,"claimChannelType":"KAKAO","claimChannelValue":"하나카드 폰케어 청구챗봇"}]';
+
 INSERT INTO repair_orders
   (id, member_id, repair_shop_id, order_no, damage_description, reserved_visit_at,
    insurance_snapshot, status, rejected_reason, created_at, updated_at)
 VALUES
+  -- 강남점 기존
   (1001, 100, 10, 'ORD-20260629-001',
    '액정 파손으로 터치 완전 불가, 액정에 검은 얼룩 다수',
    '2026-06-15 10:00:00',
@@ -108,47 +136,32 @@ VALUES
    '2026-06-25 11:00:00',
    '[{"productId":3,"productName":"현대카드 폰케어팩","coveragePerIncident":100000}]',
    'CLAIM_COMPLETED', NULL,
-   '2026-06-24 07:00:00', '2026-06-26 09:30:00');
+   '2026-06-24 07:00:00', '2026-06-26 09:30:00'),
+
+  -- 풍동점 플로우 테스트 (홍길동)
+  (1004, 104, 11, 'CM-2026-FLOW-001',
+   '[결제 테스트] 액정 파손 및 터치 불량 — 토스 SDK로 결제 진행하는 주문',
+   '2026-07-02 10:00:00',
+   @snap_flow,
+   'REPAIR_DONE', NULL,
+   '2026-06-30 09:00:00', '2026-06-30 09:00:00'),
+
+  (1005, 104, 11, 'CM-2026-FLOW-002',
+   '[청구 테스트] 배터리 교체 — 결제 완료, 보험 청구 테스트 대상',
+   '2026-06-25 10:00:00',
+   @snap_flow,
+   'PAYMENT_COMPLETED', NULL,
+   '2026-06-24 09:00:00', '2026-06-25 11:00:00'),
+
+  (1006, 104, 11, 'CM-2026-FLOW-003',
+   '[완결 케이스] 후면 유리 파손 — 청구 패키지까지 완료된 참조 데이터',
+   '2026-06-15 10:00:00',
+   @snap_flow,
+   'CLAIM_COMPLETED', NULL,
+   '2026-06-14 09:00:00', '2026-06-16 09:00:00');
 
 -- ──────────────────────────────────────────────────────────────────
--- 5. 결제 (payments)
--- ──────────────────────────────────────────────────────────────────
-INSERT INTO payments
-  (id, repair_order_id, member_id, total_paid_amount, expected_refund_amount,
-   payment_method, pg_receipt_url, paid_at)
-VALUES
-  (101, 1001, 100, 350000, 280000, 'PG', 'https://pg.example.com/receipt/r1001', '2026-06-28 09:00:00'),
-  (102, 1002, 101, 180000, 150000, 'PG', 'https://pg.example.com/receipt/r1002', '2026-06-27 08:00:00'),
-  (103, 1003, 102,  80000,  70000, 'PG', 'https://pg.example.com/receipt/r1003', '2026-06-26 07:00:00');
-
--- ──────────────────────────────────────────────────────────────────
--- 6. 회원 보험 가입 내역
---   insurance_product id: 1=KT, 2=SKT, 3=현대카드, 4=하나카드
--- ──────────────────────────────────────────────────────────────────
-INSERT INTO member_insurance_policies
-  (id, member_id, insurance_product_id, provider_type, policy_number,
-   start_date, end_date, annual_claim_count, annual_claimed_amount, status, created_at, updated_at)
-VALUES
-  (1, 100, 2, 'TELECOM', 'SKT-20260101-0100', '2026-01-01', '2026-12-31', 0,      0, 'ACTIVE',  NOW(), NOW()),
-  (2, 101, 1, 'TELECOM', 'KT-20260315-0101',  '2026-03-15', '2027-03-14', 1, 150000, 'ACTIVE',  NOW(), NOW()),
-  (3, 102, 3, 'CARD',    'HD-20250501-0102',  '2025-05-01', '2026-05-01', 1,  70000, 'EXPIRED', NOW(), NOW()),
-  -- user@test.com 테스트용 보험 2개
-  (4, 104, 1, 'TELECOM', 'KT-20260101-0104',  '2026-01-01', '2026-12-31', 0,      0, 'ACTIVE',  NOW(), NOW()),
-  (5, 104, 4, 'CARD',    'HC-20260101-0104',  '2026-01-01', '2026-12-31', 0,      0, 'ACTIVE',  NOW(), NOW());
-
--- ──────────────────────────────────────────────────────────────────
--- 7. 보험 청구
--- ──────────────────────────────────────────────────────────────────
-INSERT INTO insurance_claims
-  (payment_id, member_insurance_policy_id, claim_order,
-   base_amount, expected_amount, status, claim_month, created_at)
-VALUES
-  (101, 1, 1, 350000, 280000, 'CALCULATED',    '2026-06', NOW()),
-  (102, 2, 1, 180000, 150000, 'PACKAGE_READY', '2026-06', NOW()),
-  (103, 3, 1,  80000,  70000, 'PACKAGE_READY', '2026-06', NOW());
-
--- ──────────────────────────────────────────────────────────────────
--- 8. 수리 리포트
+-- 6. 수리 리포트
 -- ──────────────────────────────────────────────────────────────────
 INSERT INTO repair_reports
   (repair_order_id, parts_cost, labor_cost, total_repair_cost, trouble_description, created_at, updated_at)
@@ -161,7 +174,59 @@ VALUES
    '2026-06-22 13:00:00', '2026-06-22 13:00:00'),
   (1003,  50000,  30000,  80000,
    '후면 카메라 렌즈 파손. 렌즈 교체 및 AF 캘리브레이션 완료.',
-   '2026-06-26 10:00:00', '2026-06-26 10:00:00');
+   '2026-06-26 10:00:00', '2026-06-26 10:00:00'),
+  -- 풍동점 플로우
+  (1004, 150000, 100000, 250000,
+   '전면 액정 파손 및 터치 불량. LCD 모듈 및 디지타이저 교체 완료.',
+   '2026-06-30 10:00:00', '2026-06-30 10:00:00'),
+  (1005, 200000, 100000, 300000,
+   '배터리 부풀음으로 기기 과열. 정품 배터리 교체 완료.',
+   '2026-06-25 10:00:00', '2026-06-25 10:00:00'),
+  (1006, 100000,  50000, 150000,
+   '후면 유리 파손. 후면 유리 모듈 교체 완료.',
+   '2026-06-15 10:00:00', '2026-06-15 10:00:00');
+
+-- ──────────────────────────────────────────────────────────────────
+-- 7. 결제 (payments)
+--   1001~1003: 강남점 기존 더미
+--   1005~1006: 풍동점 더미 (payment_key=NULL — 환불 시 PG_CANCEL_FAILED 정상)
+-- ──────────────────────────────────────────────────────────────────
+INSERT INTO payments
+  (id, repair_order_id, member_id, total_paid_amount, expected_refund_amount,
+   payment_method, pg_receipt_url, payment_key, paid_at)
+VALUES
+  (101, 1001, 100, 350000, 280000, 'PG', 'https://pg.example.com/receipt/r1001', NULL, '2026-06-28 09:00:00'),
+  (102, 1002, 101, 180000, 150000, 'PG', 'https://pg.example.com/receipt/r1002', NULL, '2026-06-27 08:00:00'),
+  (103, 1003, 102,  80000,  70000, 'PG', 'https://pg.example.com/receipt/r1003', NULL, '2026-06-26 07:00:00'),
+  -- 풍동점 (KT 225,000 + 하나카드 45,000 = 270,000 환급 예상)
+  (104, 1005, 104, 300000, 270000, 'PG', 'https://dashboard.tosspayments.com/payments/dummy-flow-002', NULL, '2026-06-25 11:00:00'),
+  -- 풍동점 (KT 112,500 + 하나카드 7,500 = 120,000 환급 예상)
+  (105, 1006, 104, 150000, 120000, 'PG', 'https://dashboard.tosspayments.com/payments/dummy-flow-003', NULL, '2026-06-15 11:00:00');
+
+-- ──────────────────────────────────────────────────────────────────
+-- 8. 보험 청구
+--   [강남점 기존]
+--   [풍동점 FLOW-002: CALCULATED — 청구 전]
+--   [풍동점 FLOW-003: PACKAGE_READY — 청구 완료]
+-- ──────────────────────────────────────────────────────────────────
+INSERT INTO insurance_claims
+  (payment_id, member_insurance_policy_id, claim_order,
+   base_amount, expected_amount, status, claim_month, created_at)
+VALUES
+  -- 강남점 기존
+  (101, 1, 1, 350000, 280000, 'CALCULATED',    '2026-06', NOW()),
+  (102, 2, 1, 180000, 150000, 'PACKAGE_READY', '2026-06', NOW()),
+  (103, 3, 1,  80000,  70000, 'PACKAGE_READY', '2026-06', NOW()),
+  -- FLOW-002: 청구 전 (청구하기 버튼 테스트 대상)
+  -- KT: base=300000, 자기부담 25% → expected=225000
+  (104, 4, 1, 300000, 225000, 'CALCULATED', '2026-06', NOW()),
+  -- 하나카드: base=75000(잔여), 자기부담 30000 고정 → expected=45000
+  (104, 5, 2,  75000,  45000, 'CALCULATED', '2026-06', NOW()),
+  -- FLOW-003: 청구 완료 (참조용)
+  -- KT: base=150000 → expected=112500
+  (105, 4, 1, 150000, 112500, 'PACKAGE_READY', '2026-06', NOW()),
+  -- 하나카드: base=37500(잔여) → expected=7500
+  (105, 5, 2,  37500,   7500, 'PACKAGE_READY', '2026-06', NOW());
 
 -- ──────────────────────────────────────────────────────────────────
 -- 9. 청구 패키지 로그
@@ -169,18 +234,23 @@ VALUES
 INSERT INTO claim_package_logs (repair_order_id, created_at)
 VALUES
   (1002, '2026-06-27 09:00:00'),
-  (1003, '2026-06-26 09:30:00');
+  (1003, '2026-06-26 09:30:00'),
+  (1006, '2026-06-16 09:00:00');
 
 -- ──────────────────────────────────────────────────────────────────
--- 10. 정산 엔진 실행 이력 (25건 — 페이지네이션 테스트용)
+-- 10. 정산 엔진 실행 이력
 -- ──────────────────────────────────────────────────────────────────
 SET @in1001 = '{"repairOrderId":1001,"memberId":100,"totalPaidAmount":350000,"paymentMethod":"PG","insuranceClaims":[{"policyId":1,"providerName":"SK텔레콤","expectedAmount":280000,"selfPayRate":0.25}]}';
 SET @in1002 = '{"repairOrderId":1002,"memberId":101,"totalPaidAmount":180000,"paymentMethod":"PG","insuranceClaims":[{"policyId":2,"providerName":"KT","expectedAmount":150000,"selfPayRate":0.25}]}';
 SET @in1003 = '{"repairOrderId":1003,"memberId":102,"totalPaidAmount":80000,"paymentMethod":"PG","insuranceClaims":[{"policyId":3,"providerName":"현대카드","expectedAmount":70000,"selfPayFixed":30000}]}';
+SET @in1005 = '{"repairOrderId":1005,"memberId":104,"totalPaidAmount":300000,"paymentMethod":"PG","insuranceClaims":[{"policyId":4,"providerName":"KT","expectedAmount":225000,"selfPayRate":0.25},{"policyId":5,"providerName":"하나카드","expectedAmount":45000,"selfPayFixed":30000}]}';
+SET @in1006 = '{"repairOrderId":1006,"memberId":104,"totalPaidAmount":150000,"paymentMethod":"PG","insuranceClaims":[{"policyId":4,"providerName":"KT","expectedAmount":112500,"selfPayRate":0.25},{"policyId":5,"providerName":"하나카드","expectedAmount":7500,"selfPayFixed":30000}]}';
 
 SET @out1001_ok = '{"status":"SUCCESS","processedAt":"2026-06-28T09:05:02","results":[{"claimId":1,"baseAmount":350000,"selfPayAmount":70000,"calculatedAmount":280000,"netRefund":280000}],"totalSettled":280000}';
 SET @out1002_ok = '{"status":"SUCCESS","processedAt":"2026-06-27T08:30:01","results":[{"claimId":2,"baseAmount":180000,"selfPayAmount":45000,"calculatedAmount":150000,"netRefund":150000}],"totalSettled":150000}';
 SET @out1003_ok = '{"status":"SUCCESS","processedAt":"2026-06-26T09:00:03","results":[{"claimId":3,"baseAmount":80000,"selfPayAmount":30000,"calculatedAmount":70000,"netRefund":70000}],"totalSettled":70000}';
+SET @out1005_ok = '{"status":"SUCCESS","processedAt":"2026-06-25T11:00:05","results":[{"claimId":4,"baseAmount":300000,"selfPayAmount":75000,"calculatedAmount":225000},{"claimId":5,"baseAmount":75000,"selfPayAmount":30000,"calculatedAmount":45000}],"totalSettled":270000}';
+SET @out1006_ok = '{"status":"SUCCESS","processedAt":"2026-06-15T11:00:05","results":[{"claimId":6,"baseAmount":150000,"selfPayAmount":37500,"calculatedAmount":112500},{"claimId":7,"baseAmount":37500,"selfPayAmount":30000,"calculatedAmount":7500}],"totalSettled":120000}';
 
 SET @fail_timeout   = '{"status":"FAILED","errorCode":"POLICY_FETCH_TIMEOUT","errorMessage":"보험 정책 데이터 조회 타임아웃 (3000ms 초과)","retryable":true}';
 SET @fail_policy    = '{"status":"FAILED","errorCode":"INVALID_POLICY_STATUS","errorMessage":"보험 정책이 만료 또는 정지 상태입니다.","retryable":false}';
@@ -201,25 +271,17 @@ VALUES
   (1001, '2026-06-24 13:00:00', @in1001, @out1001_ok,     'SUCCESS'),
   (1001, '2026-06-26 15:00:00', @in1001, @out1001_ok,     'SUCCESS'),
   (1001, '2026-06-28 09:05:00', @in1001, @out1001_ok,     'SUCCESS'),
-
-  -- 주문 1002 (실패 1 → 성공 7)
+  -- 주문 1002
   (1002, '2026-06-03 10:00:00', @in1002, @fail_duplicate, 'FAILED'),
   (1002, '2026-06-07 09:00:00', @in1002, @out1002_ok,     'SUCCESS'),
-  (1002, '2026-06-11 11:00:00', @in1002, @out1002_ok,     'SUCCESS'),
-  (1002, '2026-06-14 14:30:00', @in1002, @out1002_ok,     'SUCCESS'),
-  (1002, '2026-06-17 08:30:00', @in1002, @out1002_ok,     'SUCCESS'),
-  (1002, '2026-06-21 10:00:00', @in1002, @out1002_ok,     'SUCCESS'),
-  (1002, '2026-06-25 09:00:00', @in1002, @out1002_ok,     'SUCCESS'),
   (1002, '2026-06-27 08:30:00', @in1002, @out1002_ok,     'SUCCESS'),
-
-  -- 주문 1003 (실패 1 → 성공 6)
+  -- 주문 1003
   (1003, '2026-06-02 08:00:00', @in1003, @fail_timeout,   'FAILED'),
   (1003, '2026-06-06 09:30:00', @in1003, @out1003_ok,     'SUCCESS'),
-  (1003, '2026-06-12 10:00:00', @in1003, @out1003_ok,     'SUCCESS'),
-  (1003, '2026-06-16 13:00:00', @in1003, @out1003_ok,     'SUCCESS'),
-  (1003, '2026-06-19 11:00:00', @in1003, @out1003_ok,     'SUCCESS'),
-  (1003, '2026-06-23 09:00:00', @in1003, @out1003_ok,     'SUCCESS'),
-  (1003, '2026-06-26 09:00:00', @in1003, @out1003_ok,     'SUCCESS');
+  (1003, '2026-06-26 09:00:00', @in1003, @out1003_ok,     'SUCCESS'),
+  -- 풍동점 플로우
+  (1005, '2026-06-25 11:00:05', @in1005, @out1005_ok,     'SUCCESS'),
+  (1006, '2026-06-15 11:00:05', @in1006, @out1006_ok,     'SUCCESS');
 
 -- ──────────────────────────────────────────────────────────────────
 -- 확인 쿼리
@@ -232,18 +294,23 @@ SELECT 'repair_shops',              COUNT(*) FROM repair_shops              WHER
 UNION ALL
 SELECT 'shop_operating_hours',      COUNT(*) FROM shop_operating_hours      WHERE repair_shop_id IN (10, 11)
 UNION ALL
-SELECT 'repair_orders',             COUNT(*) FROM repair_orders             WHERE id IN (1001, 1002, 1003)
+SELECT 'repair_orders',             COUNT(*) FROM repair_orders             WHERE id IN (1001, 1002, 1003, 1004, 1005, 1006)
 UNION ALL
-SELECT 'payments',                  COUNT(*) FROM payments                  WHERE id IN (101, 102, 103)
+SELECT 'payments',                  COUNT(*) FROM payments                  WHERE id IN (101, 102, 103, 104, 105)
 UNION ALL
 SELECT 'member_insurance_policies', COUNT(*) FROM member_insurance_policies WHERE id IN (1, 2, 3, 4, 5)
 UNION ALL
-SELECT 'insurance_claims',          COUNT(*) FROM insurance_claims          WHERE payment_id IN (101, 102, 103)
+SELECT 'insurance_claims',          COUNT(*) FROM insurance_claims          WHERE payment_id IN (101, 102, 103, 104, 105)
 UNION ALL
-SELECT 'repair_reports',            COUNT(*) FROM repair_reports            WHERE repair_order_id IN (1001, 1002, 1003)
+SELECT 'repair_reports',            COUNT(*) FROM repair_reports            WHERE repair_order_id IN (1001, 1002, 1003, 1004, 1005, 1006)
 UNION ALL
-SELECT 'claim_package_logs',        COUNT(*) FROM claim_package_logs        WHERE repair_order_id IN (1002, 1003)
+SELECT 'claim_package_logs',        COUNT(*) FROM claim_package_logs        WHERE repair_order_id IN (1002, 1003, 1006)
 UNION ALL
-SELECT 'settlement_engine_logs',    COUNT(*) FROM settlement_engine_logs    WHERE repair_order_id IN (1001, 1002, 1003);
+SELECT 'settlement_engine_logs',    COUNT(*) FROM settlement_engine_logs    WHERE repair_order_id IN (1001, 1002, 1003, 1005, 1006);
+
+SELECT '' AS '';
+SELECT '=== 플로우 테스트 주문 확인 ===' AS '';
+SELECT ro.order_no, ro.status, ro.damage_description
+FROM repair_orders ro WHERE ro.id IN (1004, 1005, 1006) ORDER BY ro.id;
 
 COMMIT;
