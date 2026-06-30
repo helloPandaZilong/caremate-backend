@@ -1,5 +1,6 @@
 package com.caremate.claim.service;
 
+import com.caremate.audit.service.AuditService;
 import com.caremate.claim.entity.ClaimPackageLog;
 import com.caremate.claim.repository.ClaimPackageLogRepository;
 import com.caremate.claim.service.port.RepairOrderClaimPort;
@@ -65,6 +66,7 @@ public class ClaimPackageService {
     private final ClaimPackageLogRepository packageLogRepository;
 
     private final ApplicationEventPublisher eventPublisher;
+    private final AuditService auditService;
 
     /**
      * 청구하기(=패키지 다운로드).
@@ -110,7 +112,10 @@ public class ClaimPackageService {
             repairOrderClaimPort.markClaimCompleted(repairOrderId);
             packageLogRepository.save(ClaimPackageLog.create(repairOrderId));
 
-            // 6) 성공 이벤트 publish (트랜잭션 커밋 직전)
+            // 6) 감사 로그 기록 (REQUIRES_NEW — 별도 트랜잭션 커밋)
+            auditService.recordSuccess(repairOrderId, ctx.orderNo(), requesterId, ctx.paymentId());
+
+            // 7) 성공 이벤트 publish (트랜잭션 커밋 직전)
             // packageUrl 은 즉석 다운로드라 없음 → 빈 문자열(3번 템플릿에서 처리)
             eventPublisher.publishEvent(new ClaimDispatchSuccessEvent(
                     ctx.memberId(), repairOrderId, ctx.orderNo(), ""));
@@ -119,7 +124,13 @@ public class ClaimPackageService {
             return zip;
 
         } catch (Exception e) {
-            // 7) 실패 이벤트 publish + 롤백
+            // 8) 실패 감사 로그 기록 + DLQ 생성 (REQUIRES_NEW — 롤백과 무관하게 커밋)
+            String errorCode = (e instanceof BusinessException be)
+                    ? be.getErrorCode().getCode() : "INTERNAL_ERROR";
+            auditService.recordFailure(repairOrderId, ctx.orderNo(), requesterId,
+                    ctx.paymentId(), errorCode, e.getMessage());
+
+            // 9) 실패 이벤트 publish + 롤백
             log.error("[청구 패키지 생성 실패] orderId={}", repairOrderId, e);
             eventPublisher.publishEvent(new ClaimDispatchFailedEvent(
                     ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage()));
