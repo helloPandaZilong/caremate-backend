@@ -17,6 +17,8 @@ public enum ErrorCode {
     WRONG_PASSWORD(HttpStatus.BAD_REQUEST, "WRONG_PASSWORD", "현재 비밀번호가 올바르지 않습니다."),
     PASSWORD_CONFIRM_MISMATCH(HttpStatus.BAD_REQUEST, "PASSWORD_CONFIRM_MISMATCH", "새 비밀번호와 확인 비밀번호가 일치하지 않습니다."),
     PAYMENT_AMOUNT_MISMATCH(HttpStatus.CONFLICT, "PAYMENT_AMOUNT_MISMATCH", "결제 금액이 일치하지 않습니다."),
+    PG_CONFIRM_FAILED(HttpStatus.BAD_GATEWAY, "PG_CONFIRM_FAILED", "PG사 결제 승인에 실패했습니다."),
+    PG_CANCEL_FAILED(HttpStatus.BAD_GATEWAY, "PG_CANCEL_FAILED", "PG사 결제 취소에 실패했습니다."),
     INSURANCE_LIMIT_EXCEEDED(HttpStatus.UNPROCESSABLE_ENTITY, "INSURANCE_LIMIT_EXCEEDED", "연간 한도/횟수를 초과했습니다."),
     PACKAGE_GENERATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "PACKAGE_GENERATION_FAILED", "청구 패키지 생성에 실패했습니다."),
     SOCIAL_LOGIN_FAILED(HttpStatus.UNAUTHORIZED, "SOCIAL_LOGIN_FAILED", "소셜 로그인 처리 중 오류가 발생했습니다."),
