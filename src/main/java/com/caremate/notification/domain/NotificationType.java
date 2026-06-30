@@ -7,7 +7,8 @@ public enum NotificationType {
     ORDER_RECEIVED,
     ORDER_ACCEPTED,
     ORDER_REJECTED,
-    NO_SHOW,
+    NO_SHOW_WARNING, // 노쇼 예정 경고
+    NO_SHOW, // 실제 노쇼 처리 완료
 
     // 결제/정산
     PAYMENT_REQUESTED,

@@ -1,5 +1,8 @@
 package com.caremate.order.scheduler;
 
+import com.caremate.notification.domain.NotificationType;
+import com.caremate.notification.event.NoShowWarningEvent;
+import com.caremate.notification.repository.NotificationRepository;
 import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.OrderStatusHistory;
 import com.caremate.order.entity.RepairOrder;
@@ -36,17 +39,23 @@ import java.util.List;
 @RequiredArgsConstructor
 public class NoShowScheduler {
 
+    private static final int WARNING_AFTER_RESERVED_HOURS = 1;
     private static final int GRACE_PERIOD_HOURS = 2;
     private static final long FIXED_RATE_MS = 10 * 60 * 1000L; // 10분
 
     private final RepairOrderRepository repairOrderRepository;
     private final OrderStatusHistoryRepository statusHistoryRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final NotificationRepository notificationRepository;
 
     @Scheduled(fixedRate = FIXED_RATE_MS)
     @Transactional
     public void checkNoShowOrders() {
-        LocalDateTime threshold = LocalDateTime.now().minusHours(GRACE_PERIOD_HOURS);
+        LocalDateTime now = LocalDateTime.now();
+
+        sendNoShowWarnings(now);
+
+        LocalDateTime threshold = now.minusHours(GRACE_PERIOD_HOURS);
 
         List<RepairOrder> targets =
                 repairOrderRepository.findByStatusAndReservedVisitAtBefore(OrderStatus.ACCEPTED, threshold);
@@ -63,6 +72,45 @@ public class NoShowScheduler {
 
         log.info("[NoShowScheduler] NO_SHOW 처리 완료");
     }
+
+    private void sendNoShowWarnings(LocalDateTime now) {
+        LocalDateTime warningThreshold = now.minusHours(WARNING_AFTER_RESERVED_HOURS);
+        LocalDateTime noShowThreshold = now.minusHours(GRACE_PERIOD_HOURS);
+
+        List<RepairOrderRepository.NoShowWarningTarget> targets =
+                repairOrderRepository.findNoShowWarningTargets(warningThreshold, noShowThreshold);
+
+        if (targets.isEmpty()) {
+            return;
+        }
+
+        log.info("[NoShowScheduler] NO_SHOW_WARNING 대상 {}건 확인", targets.size());
+
+        for (RepairOrderRepository.NoShowWarningTarget target : targets) {
+            boolean alreadySent = notificationRepository.existsByMemberIdAndRepairOrderIdAndType(
+                    target.getShopMemberId(),
+                    target.getOrderId(),
+                    NotificationType.NO_SHOW_WARNING
+            );
+
+            if (alreadySent) {
+                continue;
+            }
+
+            eventPublisher.publishEvent(new NoShowWarningEvent(
+                    target.getShopMemberId(),
+                    target.getOrderId(),
+                    target.getOrderNo(),
+                    target.getReservedVisitAt(),
+                    target.getReservedVisitAt().plusHours(GRACE_PERIOD_HOURS)
+            ));
+
+            log.info("[NoShowScheduler] NO_SHOW_WARNING 발행. orderId={}, shopMemberId={}",
+                    target.getOrderId(),
+                    target.getShopMemberId());
+        }
+    }
+
 
     private void processNoShow(RepairOrder order) {
         OrderStatus previous = order.getStatus();

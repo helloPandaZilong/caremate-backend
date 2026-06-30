@@ -57,4 +57,27 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
      */
     @Query("SELECT o FROM RepairOrder o WHERE o.status = 'CLAIM_REQUESTED' ORDER BY o.createdAt DESC")
     List<RepairOrder> findAllClaimRequestedOrders();
+
+    interface NoShowWarningTarget {
+        Long getOrderId();
+        Long getShopMemberId();
+        String getOrderNo();
+        LocalDateTime getReservedVisitAt();
+    }
+
+    @Query(value = """
+        SELECT ro.id AS orderId,
+               rs.member_id AS shopMemberId,
+               ro.order_no AS orderNo,
+               ro.reserved_visit_at AS reservedVisitAt
+        FROM repair_orders ro
+        JOIN repair_shops rs ON rs.id = ro.repair_shop_id
+        WHERE ro.status = 'ACCEPTED'
+          AND ro.reserved_visit_at <= :warningThreshold
+          AND ro.reserved_visit_at > :noShowThreshold
+        """, nativeQuery = true)
+    List<NoShowWarningTarget> findNoShowWarningTargets(
+            @Param("warningThreshold") LocalDateTime warningThreshold,
+            @Param("noShowThreshold") LocalDateTime noShowThreshold
+    );
 }
