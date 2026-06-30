@@ -24,13 +24,17 @@ import java.util.List;
  * 청구 패키지 서비스
  *
  * "보험 제출용 서류 청구하기" 버튼 한 번으로 처리.
+ *
  * UI 화면 흐름:
  * 경고창(환불 불가 + 다운로드 안내) → 확인 → 이 서비스 호출 → zip 다운로드.
  *
  * 다운로드는 무한, 1회성 작업은 멱등 가드.
  * zip(PDF 2개)은 즉석 생성해 항상 반환 → 몇 번을 눌러도 다운로드 가능
  *
- * 상태 전이(CLAIM_REQUESTED→CLAIM_COMPLETED, PACKAGE_READY),
+ * 상태 전이
+ * 주문: PAYMENT_COMPLETED -> CLAIM_REQUESTED → CLAIM_COMPLETED
+ * 보험청구: CALCULATED -> PACKAGE_READY
+ *
  * 연간 누적 가산은
  * claim_packages_log 가 없을 때(=최초 1회)만 수행
  * 로그가 이미 있으면 위 1회성 작업은 건너뛰고 zip만 다시 만들어 반환
@@ -194,9 +198,24 @@ public class ClaimPackageService {
 
     private ClaimPackageGenerator.PackageInput mapToInput(Long orderId, RepairOrderClaimPort.OrderClaimContext ctx) {
         return new ClaimPackageGenerator.PackageInput(
-                orderId, ctx.orderNo(), ctx.customerName(), ctx.partsCost(),
-                ctx.laborCost(), ctx.totalRepairCost(), ctx.troubleDescription(),
-                ctx.pgReceiptUrl(), ctx.totalPaidAmount()
+                orderId,
+                ctx.orderNo(),
+                ctx.reservedVisitAt(),      // 방문 일시
+                ctx.customerName(),         // 실제 고객 이름
+                ctx.customerPhone(),        // 고객 연락처
+                ctx.shopName(),             // 수리점 상호
+                ctx.businessNumber(),       // 사업자번호
+                ctx.shopAddress(),          // 수리점 주소
+                ctx.shopPhone(),            // 수리점 연락처
+                ctx.partsCost(),
+                ctx.laborCost(),
+                ctx.totalRepairCost(),
+                ctx.troubleDescription(),
+                ctx.reportCreatedAt(),      // 수리 완료일
+                ctx.pgReceiptUrl(),
+                ctx.totalPaidAmount(),
+                ctx.paymentMethod(),        // 결제 수단
+                ctx.paidAt()                // 결제 일시
         );
     }
 }

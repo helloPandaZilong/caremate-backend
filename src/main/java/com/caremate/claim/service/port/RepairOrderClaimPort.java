@@ -1,18 +1,12 @@
 package com.caremate.claim.service.port;
 
+import java.time.LocalDateTime;
+
 /**
  * 기능 C(청구하기(제출 패키지(zip) 다운로드))
  *
- * order/repair/payment 도메인과의 연동 포트.
+ * 구현체: RepairOrderClaimAdapter (claim/service/adapter)
  *
- * 청구 서비스가 repair_orders 상태를 전이시키고,
- * 패키지 생성에 필요한 리포트·영수증 데이터를 끌어오기 위한 계약.
- * 이 데이터들은 모두 다른 도메인 소유라 직접 의존하지 않고 포트로 받음.
- *
- * RepairOrder.status 는 OrderStatus enum(EnumType.STRING)이므로,
- * 구현체에서
- * order.getStatus().name() 으로 문자열을 넘기고,
- * 전이는 order 도메인의 상태 변경 메서드를 호출.
  */
 public interface RepairOrderClaimPort {
 
@@ -25,19 +19,44 @@ public interface RepairOrderClaimPort {
 
     void markClaimCompleted(Long repairOrderId);
 
-    Long findPaymentIdByOrder(Long repairOrderId);
 
+    /**
+     * 청구 패키지(수리내역서·영수증)에 필요한 모든 정보를 담는 컨텍스트.
+     *
+     * 출처별 구성:
+     *  - 주문(repair_orders): currentStatus, orderNo, memberId, reservedVisitAt
+     *  - 고객(members): customerName, customerPhone
+     *  - 수리점(repair_shops): shopName, businessNumber, shopAddress, shopPhone
+     *  - 리포트(repair_reports): partsCost, laborCost, totalRepairCost,
+     *    troubleDescription, reportCreatedAt
+     *  - 결제(payments): paymentId, pgReceiptUrl, totalPaidAmount, paymentMethod, paidAt
+     */
     record OrderClaimContext(
+            // 주문
             String currentStatus,
             String orderNo,
-            String customerName,
-            Long memberId,           // 알림 수신자 (고객 원클릭 시 requesterId, 재시도 시 주문 소유자)
+            String customerName,        // 고객 실제 이름 (members.name)
+            Long memberId,              // 알림 수신자 (고객 원클릭 시 requesterId, 재시도 시 주문 소유자)
+            String customerPhone,       // 고객 연락처
+            // 수리점
+            String shopName,            // 수리점 상호
+            String businessNumber,      // 사업자번호
+            String shopAddress,         // 수리점 주소
+            String shopPhone,           // 수리점 연락처
+            // 주문 부가
+            LocalDateTime reservedVisitAt, // 방문 일시
+            // 결제 식별
             Long paymentId,
+            // 리포트
             int partsCost,
             int laborCost,
             int totalRepairCost,
             String troubleDescription,
+            LocalDateTime reportCreatedAt, // 수리 완료일
+            // 결제
             String pgReceiptUrl,
-            int totalPaidAmount
+            int totalPaidAmount,
+            String paymentMethod,       // 결제 수단
+            LocalDateTime paidAt        // 결제 일시
     ) {}
 }

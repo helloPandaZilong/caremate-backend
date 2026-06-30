@@ -1,24 +1,60 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/>
+    <title>결제 영수증</title>
     <style>
-        body { font-family: 'NanumGothic', sans-serif; padding: 40px; color: #222; }
-        h1 { font-size: 22px; border-bottom: 2px solid #333; padding-bottom: 8px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        td { padding: 8px; border-bottom: 1px solid #ddd; }
-        .label { color: #666; width: 40%; }
-        .right { text-align: right; }
-        .total { font-weight: bold; font-size: 16px; color: #1a7f37; }
+        * { font-family: 'NanumGothic', sans-serif; }
+        body { padding: 40px; color: #1a1a1a; font-size: 13px; line-height: 1.6; }
+        .header { text-align: center; border-bottom: 3px solid #16a34a; padding-bottom: 16px; margin-bottom: 24px; }
+        .header h1 { font-size: 22px; margin: 0; color: #16a34a; }
+        .header .sub { font-size: 11px; color: #666; margin-top: 4px; }
+        .section { margin-bottom: 20px; }
+        .section-title { font-size: 14px; font-weight: bold; border-left: 4px solid #16a34a; padding-left: 8px; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
+        th { background: #f0fdf4; width: 30%; font-weight: bold; }
+        .amount-row td { font-weight: bold; font-size: 17px; color: #16a34a; background: #f0fdf4; }
+        .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 12px; }
     </style>
 </head>
 <body>
-<h1>결제 영수증</h1>
-<table>
-    <tr><td class="label">영수증 번호</td><td th:text="${pgReceiptNo}">CM-0000</td></tr>
-    <tr><td class="label">주문번호</td><td th:text="${orderNo}">CM-0000</td></tr>
-    <tr><td class="label">고객명</td><td th:text="${customerName}">홍길동</td></tr>
-    <tr><td class="label total">결제 금액</td><td class="right total" th:text="${totalPaidAmount} + '원'">0원</td></tr>
-</table>
+<div class="header">
+    <h1>결제 영수증</h1>
+    <div class="sub">CareMate 스마트폰 A/S 보험 통합 플랫폼 · 수리 대금 결제</div>
+</div>
+
+<div class="section">
+    <div class="section-title">결제 정보</div>
+    <table>
+        <tr><th>주문번호</th><td th:text="${orderNo}">-</td></tr>
+        <tr><th>결제 일시</th>
+            <td th:text="${paidAt != null ? #temporals.format(paidAt, 'yyyy-MM-dd HH:mm') : '-'}">-</td></tr>
+        <tr><th>결제 수단</th><td th:text="${paymentMethod}">-</td></tr>
+        <tr><th>영수증 번호</th><td th:text="${pgReceiptNo}">-</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <div class="section-title">고객 / 수리점</div>
+    <table>
+        <tr><th>고객명</th><td th:text="${customerName}">-</td></tr>
+        <tr><th>수리점</th><td th:text="${shopName}">-</td></tr>
+        <tr><th>사업자등록번호</th><td th:text="${businessNumber}">-</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <div class="section-title">결제 금액</div>
+    <table>
+        <tr class="amount-row"><th>총 결제 금액</th>
+            <td th:text="${#numbers.formatInteger(totalPaidAmount, 0, 'COMMA') + '원'}">-</td></tr>
+    </table>
+</div>
+
+<div class="footer">
+    본 영수증은 CareMate를 통해 발행된 보험 청구용 결제 증빙입니다.<br/>
+    수리 대금은 결제 즉시 수리점으로 지급되었습니다.
+</div>
 </body>
 </html>
