@@ -38,19 +38,25 @@ public class Payment {
     @Column(name = "pg_receipt_url", nullable = false, length = 255)
     private String pgReceiptUrl;
 
+    // 토스페이먼츠 결제 키값 (결제 취소/조회 시 필수). 기획서 DDL에는 없던 컬럼이나
+    // PG 연동(취소 API 등)을 위해 실무적으로 반드시 보관해야 하는 값이라 추가했다.
+    @Column(name = "payment_key", length = 200)
+    private String paymentKey;
+
     @Column(name = "paid_at", nullable = false)
     private LocalDateTime paidAt;
 
     @Builder
     public Payment(Long repairOrderId, Long memberId, int totalPaidAmount,
                    int expectedRefundAmount, String paymentMethod,
-                   String pgReceiptUrl, LocalDateTime paidAt) {
+                   String pgReceiptUrl, String paymentKey, LocalDateTime paidAt) {
         this.repairOrderId = repairOrderId;
         this.memberId = memberId;
         this.totalPaidAmount = totalPaidAmount;
         this.expectedRefundAmount = expectedRefundAmount;
         this.paymentMethod = (paymentMethod != null) ? paymentMethod : "PG";
         this.pgReceiptUrl = pgReceiptUrl;
+        this.paymentKey = paymentKey;
         this.paidAt = paidAt;
     }
 

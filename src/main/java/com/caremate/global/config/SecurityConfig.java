@@ -49,6 +49,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // 전체 공개 (비회원 포함)
                         .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/address/**").permitAll()   // 회원가입 주소 검색 프록시
                         .requestMatchers("/api/insurance-products", "/api/insurance-products/**").permitAll()
                         .requestMatchers("/api/repair-shops", "/api/repair-shops/**").permitAll()
 
