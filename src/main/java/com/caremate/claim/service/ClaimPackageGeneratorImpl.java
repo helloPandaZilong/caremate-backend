@@ -58,14 +58,29 @@ public class ClaimPackageGeneratorImpl implements ClaimPackageGenerator {
     /** Thymeleaf로 HTML 문자열 렌더 */
     private String renderHtml(String template, PackageInput input) {
         Context ctx = new Context();
+        // 주문
         ctx.setVariable("orderNo", input.orderNo());
+        ctx.setVariable("reservedVisitAt", input.reservedVisitAt());
+        // 고객
         ctx.setVariable("customerName", input.customerName());
+        ctx.setVariable("customerPhone", input.customerPhone());
+        // 수리점
+        ctx.setVariable("shopName", input.shopName());
+        ctx.setVariable("businessNumber", input.businessNumber());
+        ctx.setVariable("shopAddress", input.shopAddress());
+        ctx.setVariable("shopPhone", input.shopPhone());
+        // 리포트
         ctx.setVariable("partsCost", input.partsCost());
         ctx.setVariable("laborCost", input.laborCost());
         ctx.setVariable("totalRepairCost", input.totalRepairCost());
         ctx.setVariable("troubleDescription", input.troubleDescription());
+        ctx.setVariable("reportCreatedAt", input.reportCreatedAt());
+        // 결제
         ctx.setVariable("pgReceiptNo", input.pgReceiptNo());
         ctx.setVariable("totalPaidAmount", input.totalPaidAmount());
+        ctx.setVariable("paymentMethod", input.paymentMethod());
+        ctx.setVariable("paidAt", input.paidAt());
+
         return templateEngine.process(template, ctx);
     }
 
