@@ -1,6 +1,4 @@
 spring:
-  config:
-    import: optional:file:.env[.properties]
   profiles:
     active: local
 
@@ -72,6 +70,10 @@ gemini:
   api:
     key: ${GEMINI_API_KEY}
     url: https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent
+
+kakao:
+  api:
+    key: ${KAKAO_API_KEY}
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml
