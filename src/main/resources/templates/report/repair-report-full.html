@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+  <meta charset="UTF-8" />
+  <style type="text/css">
+
+    @page {
+      size: A4;
+      margin: 15mm;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "NanumGothic", sans-serif;
+      font-size: 10pt;
+      color: #333333;
+    }
+
+    /* ── 헤더 ── */
+    .header {
+      border-bottom: 2px solid #2c3e50;
+      padding-bottom: 6mm;
+      margin-bottom: 8mm;
+    }
+    .title {
+      font-size: 20pt;
+      font-weight: bold;
+    }
+    .sub-title {
+      margin-top: 1mm;
+      font-size: 9pt;
+      color: #777777;
+    }
+
+    /* ── 섹션 ── */
+    .section {
+      margin-top: 7mm;
+    }
+    .section-name {
+      background: #2c5aa0;
+      color: #ffffff;
+      padding: 2mm 4mm;
+      font-weight: bold;
+      font-size: 10pt;
+    }
+
+    /* ── 테이블 공통 ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 2mm;
+    }
+    td, th {
+      border: 1px solid #cccccc;
+      padding: 2.5mm;
+      font-size: 10pt;
+    }
+    .label {
+      width: 30%;
+      background: #f5f5f5;
+      font-weight: bold;
+    }
+    .value {
+      width: 70%;
+    }
+
+    /* ── 수리 내역 테이블 ── */
+    .repair-table th {
+      background: #f5f5f5;
+      font-weight: bold;
+      text-align: center;
+    }
+    .repair-table td {
+      text-align: center;
+    }
+    .repair-table td.left {
+      text-align: left;
+    }
+    .repair-table td.right {
+      text-align: right;
+    }
+
+    /* ── 비용 합계 ── */
+    .cost-total td {
+      background: #eef6ee;
+      font-weight: bold;
+      font-size: 11pt;
+    }
+    .cost-total td.right {
+      text-align: right;
+      color: #156c2f;
+    }
+
+    /* ── 진단/비고 텍스트 ── */
+    .text-block {
+      min-height: 15mm;
+      line-height: 1.6;
+      white-space: pre-wrap;
+    }
+
+    /* ── 수리 결과 배지 ── */
+    .badge {
+      display: inline-block;
+      padding: 1mm 3mm;
+      border-radius: 3px;
+      font-weight: bold;
+    }
+    .badge-success { background: #d4edda; color: #155724; }
+    .badge-partial { background: #fff3cd; color: #856404; }
+    .badge-fail    { background: #f8d7da; color: #721c24; }
+
+    /* ── 사진 ── */
+    .photo-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 3mm;
+      margin-top: 2mm;
+    }
+    .photo-grid img {
+      width: 55mm;
+      height: 55mm;
+      object-fit: cover;
+      border: 1px solid #cccccc;
+    }
+
+    /* ── 푸터 ── */
+    .footer {
+      margin-top: 12mm;
+      border-top: 1px solid #cccccc;
+      padding-top: 3mm;
+      text-align: center;
+      font-size: 8pt;
+      color: #777777;
+    }
+
+  </style>
+</head>
+
+<body>
+
+  <!-- 헤더 -->
+  <div class="header">
+    <div class="title">수리 리포트</div>
+    <div class="sub-title">Repair Report</div>
+  </div>
+
+  <!-- 기본 정보 -->
+  <div class="section">
+    <div class="section-name">기본 정보</div>
+    <table>
+      <tr>
+        <td class="label">주문번호</td>
+        <td class="value" th:text="${orderNo}">CM-000001</td>
+      </tr>
+      <tr>
+        <td class="label">고객명</td>
+        <td class="value" th:text="${customerName}">홍길동</td>
+      </tr>
+      <tr>
+        <td class="label">수리 결과</td>
+        <td class="value">
+          <span th:classappend="${repairResult == '정상 완료'} ? 'badge-success' : (${repairResult == '부분 완료'} ? 'badge-partial' : 'badge-fail')"
+                class="badge"
+                th:text="${repairResult}">정상 완료</span>
+        </td>
+      </tr>
+      <tr>
+        <td class="label">품질 보증 기간</td>
+        <td class="value" th:text="${warranty}">3개월</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 고장 진단 -->
+  <div class="section">
+    <div class="section-name">고장 진단 결과</div>
+    <table>
+      <tr>
+        <td class="text-block" th:text="${troubleDescription}">진단 내용</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 수리 내역 -->
+  <div class="section">
+    <div class="section-name">수리 내역</div>
+    <table class="repair-table">
+      <thead>
+        <tr>
+          <th>수리 항목</th>
+          <th>부품명</th>
+          <th>수량</th>
+          <th>단가 (원)</th>
+          <th>금액 (원)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr th:each="row : ${repairRows}">
+          <td class="left"  th:text="${row.item}">액정 교체</td>
+          <td class="left"  th:text="${row.part}">LCD 패널</td>
+          <td               th:text="${row.qty}">1</td>
+          <td class="right" th:text="${#numbers.formatInteger(row.unitPrice, 0, 'COMMA')}">0</td>
+          <td class="right" th:text="${#numbers.formatInteger(row.qty * row.unitPrice, 0, 'COMMA')}">0</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- 비용 -->
+  <div class="section">
+    <div class="section-name">수리 비용</div>
+    <table>
+      <tr>
+        <td class="label">부품비</td>
+        <td class="value" style="text-align:right"
+            th:text="${#numbers.formatInteger(partsCost, 0, 'COMMA')} + ' 원'">0 원</td>
+      </tr>
+      <tr>
+        <td class="label">공임비</td>
+        <td class="value" style="text-align:right"
+            th:text="${#numbers.formatInteger(laborCost, 0, 'COMMA')} + ' 원'">0 원</td>
+      </tr>
+      <tr class="cost-total">
+        <td>총 수리비</td>
+        <td class="right"
+            th:text="${#numbers.formatInteger(totalRepairCost, 0, 'COMMA')} + ' 원'">0 원</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 비고 -->
+  <div class="section" th:if="${remarks != null and !#strings.isEmpty(remarks)}">
+    <div class="section-name">비고</div>
+    <table>
+      <tr>
+        <td class="text-block" th:text="${remarks}">비고 내용</td>
+      </tr>
+    </table>
+  </div>
+
+  <!-- 수리 전 사진 -->
+  <div class="section" th:if="${beforeImages != null and !beforeImages.isEmpty()}">
+    <div class="section-name">수리 전 사진</div>
+    <div class="photo-grid">
+      <img th:each="b64 : ${beforeImages}"
+           th:src="'data:image/jpeg;base64,' + ${b64}"
+           alt="수리 전 사진" />
+    </div>
+  </div>
+
+  <!-- 수리 후 사진 -->
+  <div class="section" th:if="${afterImages != null and !afterImages.isEmpty()}">
+    <div class="section-name">수리 후 사진</div>
+    <div class="photo-grid">
+      <img th:each="b64 : ${afterImages}"
+           th:src="'data:image/jpeg;base64,' + ${b64}"
+           alt="수리 후 사진" />
+    </div>
+  </div>
+
+  <!-- 푸터 -->
+  <div class="footer">
+    본 문서는 수리 완료 후 발급된 공식 수리 리포트입니다.<br />
+    품질 보증 기간 내 동일 부위 재발 시 무상 수리를 제공합니다.
+  </div>
+
+</body>
+</html>

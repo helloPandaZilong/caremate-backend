@@ -31,10 +31,12 @@ public class GeminiService {
             당신은 스마트폰 수리점의 수리 결과 문서를 분석하는 AI입니다.
             아래 수리 기록 데이터를 분석하여 반드시 JSON 객체 하나만 반환하세요.
             배열이 아닌 단일 객체여야 합니다. 설명 텍스트는 절대 포함하지 마세요.
-            파일에 여러 수리 기록이 있는 경우 가장 최근(마지막) 기록 하나를 기준으로 작성하세요.
+            파일에 여러 접수 건(수리 주문)이 있는 경우 가장 최근(마지막) 접수 건 하나를 기준으로 작성하세요.
+            단, 해당 접수 건에 교체 부품이 여러 개인 경우 모두 repairRows 배열에 포함해야 합니다. 행 하나가 아니라 접수 건 전체를 기준으로 하세요.
 
             반환 JSON 스키마:
             {
+              "customerName": "파일에서 추출한 고객 이름 (없으면 null)",
               "diagnosis": "고장 진단 결과 (전문적인 문장으로 작성)",
               "repairRows": [
                 { "item": "수리 항목", "part": "부품명", "qty": 1, "unitPrice": 0 }
@@ -50,6 +52,8 @@ public class GeminiService {
             - 파일에 명시되지 않은 금액은 0으로 두고 절대 임의로 채우지 말 것
             - repairResult는 수리 완료 여부로 판단: 완료→success, 부분→partial, 불가→fail
             - warranty가 명시되지 않으면 "3개월"로 기본 설정
+            - customerName은 반드시 파일 내용에서만 추출하고, 참고 정보로 제공된 고객명을 그대로 사용하지 말 것
+            - 파일에 고객명이 없으면 customerName은 반드시 null로 설정
             """;
 
     /**
@@ -59,8 +63,8 @@ public class GeminiService {
                                    String customerName, String deviceModel, String damageDesc) {
         StringBuilder context = new StringBuilder();
         if (customerName != null || deviceModel != null || damageDesc != null) {
-            context.append("\n\n현재 접수 건 정보 (파일에 여러 건이 있을 경우 이 고객의 수리 기록을 우선 추출하세요):");
-            if (customerName != null) context.append("\n- 고객명: ").append(customerName);
+            context.append("\n\n현재 접수 건 참고 정보 (파일에 여러 건이 있을 경우 이 기기/증상과 일치하는 수리 기록을 우선 추출하세요):");
+            if (customerName != null) context.append("\n- 참고 고객명(파일 대조용, 절대 customerName 출력에 사용 금지): ").append(customerName);
             if (deviceModel  != null) context.append("\n- 기기: ").append(deviceModel);
             if (damageDesc   != null) context.append("\n- 접수 증상: ").append(damageDesc);
         }
@@ -84,23 +88,36 @@ public class GeminiService {
         String urlWithKey = apiUrl + "?key=" + apiKey;
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
 
-        try {
-            ResponseEntity<String> response = restTemplate.postForEntity(urlWithKey, entity, String.class);
-            JsonNode root = objectMapper.readTree(response.getBody());
-            JsonNode parts = root.path("candidates").get(0).path("content").path("parts");
-            // thinking 모델(gemini-2.5-flash 등)은 thought 파트를 건너뛰고 실제 응답 파트를 찾는다
-            String responseText = "";
-            for (JsonNode part : parts) {
-                if (!part.path("thought").asBoolean(false)) {
-                    responseText = part.path("text").asText();
-                    break;
+        int maxRetries = 3;
+        for (int attempt = 1; attempt <= maxRetries; attempt++) {
+            try {
+                ResponseEntity<String> response = restTemplate.postForEntity(urlWithKey, entity, String.class);
+                JsonNode root = objectMapper.readTree(response.getBody());
+                JsonNode parts = root.path("candidates").get(0).path("content").path("parts");
+                // thinking 모델(gemini-2.5-flash 등)은 thought 파트를 건너뛰고 실제 응답 파트를 찾는다
+                String responseText = "";
+                for (JsonNode part : parts) {
+                    if (!part.path("thought").asBoolean(false)) {
+                        responseText = part.path("text").asText();
+                        break;
+                    }
                 }
+                log.info("[GeminiService] response: {}", responseText);
+                return responseText;
+            } catch (org.springframework.web.client.HttpServerErrorException e) {
+                if (e.getStatusCode().value() == 503 && attempt < maxRetries) {
+                    long delay = 2000L * attempt; // 2초, 4초
+                    log.warn("[GeminiService] 503 응답 — {}초 후 재시도 ({}/{})", delay / 1000, attempt, maxRetries);
+                    try { Thread.sleep(delay); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                } else {
+                    log.error("[GeminiService] API 호출 실패: {}", e.getMessage());
+                    throw new RuntimeException("AI 분석 중 오류가 발생했습니다.", e);
+                }
+            } catch (Exception e) {
+                log.error("[GeminiService] API 호출 실패: {}", e.getMessage());
+                throw new RuntimeException("AI 분석 중 오류가 발생했습니다.", e);
             }
-            log.info("[GeminiService] response: {}", responseText);
-            return responseText;
-        } catch (Exception e) {
-            log.error("[GeminiService] API 호출 실패: {}", e.getMessage());
-            throw new RuntimeException("AI 분석 중 오류가 발생했습니다.", e);
         }
+        throw new RuntimeException("AI 서비스가 일시적으로 불안정합니다. 잠시 후 다시 시도해주세요.");
     }
 }
