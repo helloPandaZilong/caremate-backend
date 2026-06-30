@@ -22,6 +22,8 @@ CREATE TABLE members (
     phone      VARCHAR(20)  NOT NULL,
     role       VARCHAR(20)  NOT NULL COMMENT 'CUSTOMER / REPAIR_SHOP / ADMIN',
     status     VARCHAR(20)  NOT NULL COMMENT 'ACTIVE / INACTIVE',
+    provider     VARCHAR(20),                -- 추가됨
+    social_id    VARCHAR(255),               -- 추가됨
     created_at DATETIME     NOT NULL,
     updated_at DATETIME     NOT NULL,
     PRIMARY KEY (id),
@@ -335,42 +337,42 @@ VALUES
 -- 현대카드 폰케어팩 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
 ('현대카드 폰케어팩', 'CARD', '현대카드',
  6, 5000, 834,
- 70000, 100000, 2,
+ 100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'https://pf.kakao.com/_rxepcj', '6개월 결제, 현대카드 전용', NOW()),
 
 -- 하나카드 휴대폰케어 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
 ('하나카드 휴대폰케어', 'CARD', '하나카드',
  1, 1800, 1800,
- 70000, 100000, 2,
+ 100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'https://pf.kakao.com/_rxepcj', '하나카드 전용 월 1,800원', NOW()),
 
 -- 삼성카드 안심쇼핑플러스 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
 ('삼성카드 안심쇼핑플러스', 'CARD', '삼성카드',
  1, 8500, 8500,
- 70000, 100000, 2,
+ 100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'https://pf.kakao.com/_rxepcj', '삼성카드 전용 월 8,500원', NOW()),
 
 -- 우리카드 폰케어팩서비스 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
 ('우리카드 폰케어팩서비스', 'CARD', '우리카드',
  1, 990, 990,
- 70000, 100000, 2,
+ 100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'https://pf.kakao.com/_rxepcj', '우리카드 전용 월 9,90원', NOW()),
 
 -- 롯데카드
-('휴대폰케어', 'CARD', '롯데카드',
+('롯데카드 휴대폰케어', 'CARD', '롯데카드',
  1, 1800, 1800,
- 70000, 100000, 2,
+ 100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'https://pf.kakao.com/_rxepcj', '롯데카드 전용 월 1,800원', NOW()),
 
 -- KB국민카드
-('폰케어서비스', 'CARD', 'KB국민카드',
+('KB국민카드 폰케어서비스', 'CARD', 'KB국민카드',
  1, 990, 990,
- 70000, 100000, 2,
+ 100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'https://pf.kakao.com/_rxepcj', 'KB국민카드 전용 월 990원', NOW());
 

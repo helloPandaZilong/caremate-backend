@@ -1,26 +1,75 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/>
+    <title>수리 내역서</title>
     <style>
-        body { font-family: 'NanumGothic', sans-serif; padding: 40px; color: #222; }
-        h1 { font-size: 22px; border-bottom: 2px solid #333; padding-bottom: 8px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        td { padding: 8px; border-bottom: 1px solid #ddd; }
-        .label { color: #666; width: 40%; }
-        .right { text-align: right; }
-        .total { font-weight: bold; font-size: 16px; }
+        * { font-family: 'NanumGothic', sans-serif; }
+        body { padding: 40px; color: #1a1a1a; font-size: 13px; line-height: 1.6; }
+        .header { text-align: center; border-bottom: 3px solid #2563eb; padding-bottom: 16px; margin-bottom: 24px; }
+        .header h1 { font-size: 22px; margin: 0; color: #2563eb; }
+        .header .sub { font-size: 11px; color: #666; margin-top: 4px; }
+        .section { margin-bottom: 20px; }
+        .section-title { font-size: 14px; font-weight: bold; border-left: 4px solid #2563eb; padding-left: 8px; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
+        th { background: #f1f5f9; width: 28%; font-weight: bold; }
+        .cost-table th { width: 50%; text-align: center; background: #f1f5f9; }
+        .cost-table td { text-align: right; }
+        .total-row td { font-weight: bold; font-size: 15px; color: #2563eb; background: #eff6ff; }
+        .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 12px; }
     </style>
 </head>
 <body>
-<h1>수리 리포트</h1>
-<table>
-    <tr><td class="label">주문번호</td><td th:text="${orderNo}">CM-0000</td></tr>
-    <tr><td class="label">고객명</td><td th:text="${customerName}">홍길동</td></tr>
-    <tr><td class="label">고장 내용</td><td th:text="${troubleDescription}">액정 파손</td></tr>
-    <tr><td class="label">부품비</td><td class="right" th:text="${partsCost} + '원'">0원</td></tr>
-    <tr><td class="label">공임비</td><td class="right" th:text="${laborCost} + '원'">0원</td></tr>
-    <tr><td class="label total">총 수리비</td><td class="right total" th:text="${totalRepairCost} + '원'">0원</td></tr>
-</table>
+<div class="header">
+    <h1>수리 내역서</h1>
+    <div class="sub">CareMate 스마트폰 A/S 보험 통합 플랫폼 · 보험 청구용</div>
+</div>
+
+<div class="section">
+    <div class="section-title">접수 정보</div>
+    <table>
+        <tr><th>주문번호</th><td th:text="${orderNo}">-</td></tr>
+        <tr><th>고객명</th><td th:text="${customerName}">-</td></tr>
+        <tr><th>연락처</th><td th:text="${customerPhone}">-</td></tr>
+        <tr><th>방문 일시</th>
+            <td th:text="${reservedVisitAt != null ? #temporals.format(reservedVisitAt, 'yyyy-MM-dd HH:mm') : '-'}">-</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <div class="section-title">수리점 정보</div>
+    <table>
+        <tr><th>상호명</th><td th:text="${shopName}">-</td></tr>
+        <tr><th>사업자등록번호</th><td th:text="${businessNumber}">-</td></tr>
+        <tr><th>주소</th><td th:text="${shopAddress}">-</td></tr>
+        <tr><th>연락처</th><td th:text="${shopPhone}">-</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <div class="section-title">수리 내역</div>
+    <table>
+        <tr><th>고장/정비 내용</th><td th:text="${troubleDescription}">-</td></tr>
+        <tr><th>수리 완료일</th>
+            <td th:text="${reportCreatedAt != null ? #temporals.format(reportCreatedAt, 'yyyy-MM-dd') : '-'}">-</td></tr>
+    </table>
+</div>
+
+<div class="section">
+    <div class="section-title">비용 내역</div>
+    <table class="cost-table">
+        <tr><th>항목</th><th>금액</th></tr>
+        <tr><td>부품비</td><td th:text="${#numbers.formatInteger(partsCost, 0, 'COMMA') + '원'}">-</td></tr>
+        <tr><td>공임비</td><td th:text="${#numbers.formatInteger(laborCost, 0, 'COMMA') + '원'}">-</td></tr>
+        <tr class="total-row"><td>총 수리비</td>
+            <td th:text="${#numbers.formatInteger(totalRepairCost, 0, 'COMMA') + '원'}">-</td></tr>
+    </table>
+</div>
+
+<div class="footer">
+    본 내역서는 CareMate를 통해 발행된 보험 청구용 서류입니다.<br/>
+    실제 보험금 수령액은 각 보험사 심사 결과에 따라 달라질 수 있습니다.
+</div>
 </body>
 </html>
