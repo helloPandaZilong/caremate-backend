@@ -2,16 +2,13 @@ package com.caremate.insurance.entity;
 
 import jakarta.persistence.*;
 import lombok.AccessLevel;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/**
- * [가정/참고용] insurance 도메인(2번) 소유 엔티티.
- *
- * 이 파일은 2번이 만들 것이다. 여기서는 PolicyAccumulatorAdapter 가 컴파일되도록
- * "이런 모양일 것"을 가정해 둔 최소 형태다. 2번 실제 엔티티를 받으면 이 파일은 삭제하고
- * 2번 것으로 교체한다. (연간 누적 컬럼과 가산 메서드의 존재만 약속하면 됨)
- */
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "member_insurance_policies")
 @Getter
@@ -25,21 +22,78 @@ public class MemberInsurancePolicy {
     @Column(name = "member_id", nullable = false)
     private Long memberId;
 
-    /** FK: insurance_products.id — 제출 채널 조회(SubmissionLinkResolver)에 사용 */
     @Column(name = "insurance_product_id", nullable = false)
     private Long insuranceProductId;
 
-    /** 올해 청구 횟수 (정산·청구가 가산, batch가 매년 초기화) */
+    /** TELECOM / CARD - 가입 시 product에서 복사(UNIQUE 강제용) */
+    @Column(name = "provider_type", nullable = false, length = 20)
+    private String providerType;
+
+    @Column(name = "policy_number", nullable = false, length = 100)
+    private String policyNumber;
+
+    @Column(name = "start_date", nullable = false)
+    private LocalDate startDate;
+
+    @Column(name = "end_date", nullable = false)
+    private LocalDate endDate;
+
     @Column(name = "annual_claim_count", nullable = false)
-    private int annualClaimCount = 0;
+    private Integer annualClaimCount;
 
-    /** 올해 받은 금액 누적 */
     @Column(name = "annual_claimed_amount", nullable = false)
-    private int annualClaimedAmount = 0;
+    private Integer annualClaimedAmount;
 
-    /** 기능 C(청구하기(제출 패키지(zip) 다운로드)) ClaimPackageService 호출 시 가산: 횟수 +1, 금액 += expected */
+    /** ACTIVE / EXPIRED / DELETED */
+    @Column(nullable = false, length = 20)
+    private String status;
+
+    @Column(name = "created_at", nullable = false)
+    private LocalDateTime createdAt;
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt;
+
+    public static final String STATUS_ACTIVE = "ACTIVE";
+    public static final String STATUS_EXPIRED = "EXPIRED";
+    public static final String STATUS_DELETED = "DELETED";
+
+    @Builder
+    private MemberInsurancePolicy(Long memberId, Long insuranceProductId, String providerType,
+                                  String policyNumber, LocalDate startDate, LocalDate endDate) {
+        this.memberId = memberId;
+        this.insuranceProductId = insuranceProductId;
+        this.providerType = providerType;
+        this.policyNumber = policyNumber;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.annualClaimCount = 0;
+        this.annualClaimedAmount = 0;
+        this.status = STATUS_ACTIVE;
+        LocalDateTime now = LocalDateTime.now();
+        this.createdAt = now;
+        this.updatedAt = now;
+    }
+
+    public void updateDetails(String policyNumber, LocalDate startDate, LocalDate endDate) {
+        this.policyNumber = policyNumber;
+        this.startDate = startDate;
+        this.endDate = endDate;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public void markDeleted() {
+        this.status = STATUS_DELETED;
+        this.updatedAt = LocalDateTime.now();
+    }
+
     public void addAnnualClaim(int expectedAmount) {
-        this.annualClaimCount += 1;
-        this.annualClaimedAmount += expectedAmount;
+        this.annualClaimCount = this.annualClaimCount + 1;
+        this.annualClaimedAmount = this.annualClaimedAmount + expectedAmount;
+        this.updatedAt = LocalDateTime.now();
+    }
+
+    public boolean isActive() {
+        return STATUS_ACTIVE.equals(status);
     }
 }

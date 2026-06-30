@@ -1,0 +1,29 @@
+package com.caremate.shop.dto;
+
+import com.caremate.shop.entity.RepairShop;
+import lombok.Builder;
+import lombok.Getter;
+
+import java.math.BigDecimal;
+
+@Getter
+@Builder
+public class RepairShopResponse {
+    private Long id;
+    private String shopName;
+    private String address;
+    private BigDecimal latitude;
+    private BigDecimal longitude;
+    private String phone;
+
+    public static RepairShopResponse from(RepairShop shop) {
+        return RepairShopResponse.builder()
+                .id(shop.getId())
+                .shopName(shop.getShopName())
+                .address(shop.getAddress())
+                .latitude(shop.getLatitude())
+                .longitude(shop.getLongitude())
+                .phone(shop.getPhone())
+                .build();
+    }
+}
