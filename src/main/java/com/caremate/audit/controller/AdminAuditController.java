@@ -1,13 +1,17 @@
 package com.caremate.audit.controller;
 
+import com.caremate.admin.dto.LoginHistoryResponse;
 import com.caremate.audit.dto.*;
 import com.caremate.audit.entity.AuditStatus;
 import com.caremate.audit.entity.DlqStatus;
 import com.caremate.audit.entity.IntegrityStatus;
 import com.caremate.audit.service.DlqService;
 import com.caremate.audit.service.IntegrityService;
+import com.caremate.audit.service.LoginAuditService;
+import com.caremate.audit.service.SettlementAuditService;
 import com.caremate.global.response.ApiResponse;
 import com.caremate.global.response.PageResponse;
+import com.caremate.settlement.entity.SettlementEngineLog;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -28,6 +32,8 @@ public class AdminAuditController {
 
     private final DlqService dlqService;
     private final IntegrityService integrityService;
+    private final SettlementAuditService settlementAuditService;
+    private final LoginAuditService loginAuditService;
 
     // ── DLQ 엔드포인트 ──────────────────────────────────────────────
 
@@ -106,13 +112,17 @@ public class AdminAuditController {
         return ResponseEntity.ok(ApiResponse.success(integrityService.verifyAllPayments()));
     }
 
-    /** GET /api/admin/audit/integrity/logs?status=TAMPERED&page=0&size=10 */
+    /** GET /api/admin/audit/integrity/logs?paymentId=101&status=TAMPERED&page=0&size=10 */
     @GetMapping("/integrity/logs")
     public ResponseEntity<ApiResponse<PageResponse<PaymentIntegrityLogResponse>>> getIntegrityLogs(
+            @RequestParam(required = false) Long paymentId,
             @RequestParam(required = false) IntegrityStatus status,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
+        if (paymentId != null) {
+            return ResponseEntity.ok(ApiResponse.success(integrityService.getLogsByPaymentId(paymentId)));
+        }
         Pageable pageable = PageRequest.of(page, size);
         PageResponse<PaymentIntegrityLogResponse> result = (status != null)
                 ? integrityService.getIntegrityLogsByStatus(status, pageable)
@@ -124,5 +134,69 @@ public class AdminAuditController {
     @GetMapping("/integrity/count")
     public ResponseEntity<ApiResponse<Long>> getTamperedCount() {
         return ResponseEntity.ok(ApiResponse.success(integrityService.getTamperedCount()));
+    }
+
+    // ── 정산 엔진 이력 엔드포인트 ────────────────────────────────────
+
+    /** GET /api/admin/audit/settlement-logs?repairOrderId=1001&status=FAILED&page=0&size=20 */
+    @GetMapping("/settlement-logs")
+    public ResponseEntity<ApiResponse<PageResponse<SettlementEngineLogResponse>>> getSettlementLogs(
+            @RequestParam(required = false) Long repairOrderId,
+            @RequestParam(required = false) SettlementEngineLog.LogStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        PageResponse<SettlementEngineLogResponse> result;
+        if (repairOrderId != null && status != null) {
+            result = settlementAuditService.getLogsByRepairOrderIdAndStatus(repairOrderId, status, pageable);
+        } else if (repairOrderId != null) {
+            result = settlementAuditService.getLogsByRepairOrderId(repairOrderId, pageable);
+        } else if (status != null) {
+            result = settlementAuditService.getLogsByStatus(status, pageable);
+        } else {
+            result = settlementAuditService.getLogs(pageable);
+        }
+        return ResponseEntity.ok(ApiResponse.success(result));
+    }
+
+    // ── 로그인 접속 이력 엔드포인트 ──────────────────────────────────
+
+    /**
+     * GET /api/admin/audit/login-history?name=김&success=false&role=ADMIN&page=0&size=20
+     * name: 이름 부분 검색 (대소문자 무시). success/role 복합 필터 지원.
+     */
+    @GetMapping("/login-history")
+    public ResponseEntity<ApiResponse<PageResponse<LoginHistoryResponse>>> getLoginHistory(
+            @RequestParam(required = false) String name,
+            @RequestParam(required = false) Boolean success,
+            @RequestParam(required = false) String role,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size
+    ) {
+        Pageable pageable = PageRequest.of(page, size);
+        boolean hasName    = name    != null && !name.isBlank();
+        boolean hasSuccess = success != null;
+        boolean hasRole    = role    != null && !role.isBlank();
+
+        PageResponse<LoginHistoryResponse> result;
+        if (hasName && hasSuccess && hasRole) {
+            result = loginAuditService.getLogsByNameAndSuccessAndRole(name, success, role, pageable);
+        } else if (hasName && hasSuccess) {
+            result = loginAuditService.getLogsByNameAndSuccess(name, success, pageable);
+        } else if (hasName && hasRole) {
+            result = loginAuditService.getLogsByNameAndRole(name, role, pageable);
+        } else if (hasName) {
+            result = loginAuditService.getLogsByName(name, pageable);
+        } else if (hasSuccess && hasRole) {
+            result = loginAuditService.getLogsBySuccessAndRole(success, role, pageable);
+        } else if (hasSuccess) {
+            result = loginAuditService.getLogsBySuccess(success, pageable);
+        } else if (hasRole) {
+            result = loginAuditService.getLogsByRole(role, pageable);
+        } else {
+            result = loginAuditService.getLogs(pageable);
+        }
+        return ResponseEntity.ok(ApiResponse.success(result));
     }
 }

@@ -18,6 +18,7 @@
 -- ──────────────────────────────────────────────────────────────────
 -- 0. 재실행 시 기존 테스트 데이터 정리 (FK 역순)
 -- ──────────────────────────────────────────────────────────────────
+DELETE FROM settlement_engine_logs  WHERE repair_order_id IN (1001, 1002, 1003);
 DELETE FROM claim_package_logs      WHERE repair_order_id IN (1001, 1002, 1003);
 DELETE FROM insurance_claims        WHERE payment_id IN (101, 102, 103);
 DELETE FROM member_insurance_policies WHERE member_id IN (100, 101, 102);
@@ -181,6 +182,65 @@ VALUES
   (1003, '2026-06-26 09:30:00');
 
 -- ──────────────────────────────────────────────────────────────────
+-- 10. 정산 엔진 실행 이력 (settlement_engine_logs)
+--
+-- 시나리오 구성 (총 25건 — 페이지네이션 테스트 가능):
+--   주문 1001 (10건): 초기 실패 5건 + 재시도 성공 5건  (타임아웃/정책오류 등 다양한 실패 패턴)
+--   주문 1002 (8건) : 안정적 성공 7건 + 예외 실패 1건
+--   주문 1003 (7건) : 성공 6건 + 실패 1건
+-- ──────────────────────────────────────────────────────────────────
+
+-- 입력 스냅샷 (주문별 공통 구조)
+SET @in1001 = '{"repairOrderId":1001,"memberId":100,"totalPaidAmount":350000,"paymentMethod":"PG","insuranceClaims":[{"policyId":1,"providerName":"하나카드","expectedAmount":280000,"selfPayRate":0.10}]}';
+SET @in1002 = '{"repairOrderId":1002,"memberId":101,"totalPaidAmount":180000,"paymentMethod":"PG","insuranceClaims":[{"policyId":2,"providerName":"KT","expectedAmount":150000,"selfPayFixed":20000}]}';
+SET @in1003 = '{"repairOrderId":1003,"memberId":102,"totalPaidAmount":520000,"paymentMethod":"PG","insuranceClaims":[{"policyId":3,"providerName":"삼성화재","expectedAmount":420000,"selfPayFixed":30000}]}';
+
+-- 성공 산출 스냅샷
+SET @out1001_ok = '{"status":"SUCCESS","processedAt":"2026-06-28T09:05:02","results":[{"claimId":1,"baseAmount":350000,"selfPayAmount":35000,"calculatedAmount":280000,"netRefund":280000}],"totalSettled":280000}';
+SET @out1002_ok = '{"status":"SUCCESS","processedAt":"2026-06-27T08:30:01","results":[{"claimId":2,"baseAmount":180000,"selfPayAmount":20000,"calculatedAmount":150000,"netRefund":150000}],"totalSettled":150000}';
+SET @out1003_ok = '{"status":"SUCCESS","processedAt":"2026-06-26T09:00:03","results":[{"claimId":3,"baseAmount":520000,"selfPayAmount":30000,"calculatedAmount":420000,"netRefund":420000}],"totalSettled":420000}';
+
+-- 실패 산출 스냅샷 (오류 유형 다양화)
+SET @fail_timeout   = '{"status":"FAILED","errorCode":"POLICY_FETCH_TIMEOUT","errorMessage":"보험 정책 데이터 조회 타임아웃 (3000ms 초과)","retryable":true}';
+SET @fail_policy    = '{"status":"FAILED","errorCode":"INVALID_POLICY_STATUS","errorMessage":"보험 정책이 만료 또는 정지 상태입니다. policyId=1, status=EXPIRED","retryable":false}';
+SET @fail_amount    = '{"status":"FAILED","errorCode":"AMOUNT_MISMATCH","errorMessage":"결제 금액과 청구 금액 합산 불일치. paid=350000, claimsTotal=360000","retryable":false}';
+SET @fail_duplicate = '{"status":"FAILED","errorCode":"DUPLICATE_SETTLEMENT","errorMessage":"동일 수리 주문에 대해 이미 정산 완료된 내역이 존재합니다. repairOrderId=1002","retryable":false}';
+SET @fail_db        = '{"status":"FAILED","errorCode":"DB_CONNECTION_ERROR","errorMessage":"정산 결과 저장 중 데이터베이스 연결 오류가 발생했습니다.","retryable":true}';
+
+INSERT INTO settlement_engine_logs (repair_order_id, executed_at, input_snapshot, output_snapshot, status)
+VALUES
+  -- ── 주문 1001 (10건: 실패 5 → 성공 5) ──────────────────────────
+  (1001, '2026-06-01 09:00:00', @in1001, @fail_timeout,   'FAILED'),
+  (1001, '2026-06-05 14:00:00', @in1001, @fail_policy,    'FAILED'),
+  (1001, '2026-06-10 11:30:00', @in1001, @fail_amount,    'FAILED'),
+  (1001, '2026-06-15 08:00:00', @in1001, @fail_db,        'FAILED'),
+  (1001, '2026-06-18 16:00:00', @in1001, @fail_timeout,   'FAILED'),
+  (1001, '2026-06-20 09:10:00', @in1001, @out1001_ok,     'SUCCESS'),
+  (1001, '2026-06-22 10:00:00', @in1001, @out1001_ok,     'SUCCESS'),
+  (1001, '2026-06-24 13:00:00', @in1001, @out1001_ok,     'SUCCESS'),
+  (1001, '2026-06-26 15:00:00', @in1001, @out1001_ok,     'SUCCESS'),
+  (1001, '2026-06-28 09:05:00', @in1001, @out1001_ok,     'SUCCESS'),
+
+  -- ── 주문 1002 (8건: 실패 1 → 성공 7) ──────────────────────────
+  (1002, '2026-06-03 10:00:00', @in1002, @fail_duplicate, 'FAILED'),
+  (1002, '2026-06-07 09:00:00', @in1002, @out1002_ok,     'SUCCESS'),
+  (1002, '2026-06-11 11:00:00', @in1002, @out1002_ok,     'SUCCESS'),
+  (1002, '2026-06-14 14:30:00', @in1002, @out1002_ok,     'SUCCESS'),
+  (1002, '2026-06-17 08:30:00', @in1002, @out1002_ok,     'SUCCESS'),
+  (1002, '2026-06-21 10:00:00', @in1002, @out1002_ok,     'SUCCESS'),
+  (1002, '2026-06-25 09:00:00', @in1002, @out1002_ok,     'SUCCESS'),
+  (1002, '2026-06-27 08:30:00', @in1002, @out1002_ok,     'SUCCESS'),
+
+  -- ── 주문 1003 (7건: 실패 1 → 성공 6) ──────────────────────────
+  (1003, '2026-06-02 08:00:00', @in1003, @fail_timeout,   'FAILED'),
+  (1003, '2026-06-06 09:30:00', @in1003, @out1003_ok,     'SUCCESS'),
+  (1003, '2026-06-12 10:00:00', @in1003, @out1003_ok,     'SUCCESS'),
+  (1003, '2026-06-16 13:00:00', @in1003, @out1003_ok,     'SUCCESS'),
+  (1003, '2026-06-19 11:00:00', @in1003, @out1003_ok,     'SUCCESS'),
+  (1003, '2026-06-23 09:00:00', @in1003, @out1003_ok,     'SUCCESS'),
+  (1003, '2026-06-26 09:00:00', @in1003, @out1003_ok,     'SUCCESS');
+
+-- ──────────────────────────────────────────────────────────────────
 -- 확인 쿼리
 -- ──────────────────────────────────────────────────────────────────
 SELECT '=== 삽입 결과 확인 ===' AS '';
@@ -201,7 +261,9 @@ SELECT 'insurance_claims',        COUNT(*) FROM insurance_claims        WHERE pa
 UNION ALL
 SELECT 'repair_reports',          COUNT(*) FROM repair_reports          WHERE repair_order_id IN (1001,1002,1003)
 UNION ALL
-SELECT 'claim_package_logs',      COUNT(*) FROM claim_package_logs      WHERE repair_order_id IN (1002,1003);
+SELECT 'claim_package_logs',      COUNT(*) FROM claim_package_logs      WHERE repair_order_id IN (1002,1003)
+UNION ALL
+SELECT 'settlement_engine_logs',  COUNT(*) FROM settlement_engine_logs  WHERE repair_order_id IN (1001,1002,1003);
 
 -- 결제-보험 연결 체인 확인 (AuditService.resolveInsurerInfo 경로)
 SELECT '=== 결제-보험사 연결 체인 ===' AS '';
