@@ -198,9 +198,24 @@ public class ClaimPackageService {
 
     private ClaimPackageGenerator.PackageInput mapToInput(Long orderId, RepairOrderClaimPort.OrderClaimContext ctx) {
         return new ClaimPackageGenerator.PackageInput(
-                orderId, ctx.orderNo(), ctx.customerName(), ctx.partsCost(),
-                ctx.laborCost(), ctx.totalRepairCost(), ctx.troubleDescription(),
-                ctx.pgReceiptUrl(), ctx.totalPaidAmount()
+                orderId,
+                ctx.orderNo(),
+                ctx.reservedVisitAt(),      // 방문 일시
+                ctx.customerName(),         // 실제 고객 이름
+                ctx.customerPhone(),        // 고객 연락처
+                ctx.shopName(),             // 수리점 상호
+                ctx.businessNumber(),       // 사업자번호
+                ctx.shopAddress(),          // 수리점 주소
+                ctx.shopPhone(),            // 수리점 연락처
+                ctx.partsCost(),
+                ctx.laborCost(),
+                ctx.totalRepairCost(),
+                ctx.troubleDescription(),
+                ctx.reportCreatedAt(),      // 수리 완료일
+                ctx.pgReceiptUrl(),
+                ctx.totalPaidAmount(),
+                ctx.paymentMethod(),        // 결제 수단
+                ctx.paidAt()                // 결제 일시
         );
     }
 }

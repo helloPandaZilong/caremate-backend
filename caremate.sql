@@ -169,13 +169,18 @@ CREATE TABLE order_status_histories (
 -- 4.9 repair_reports  (repair_orders 1:1)
 -- -------------------------------------------------------------
 CREATE TABLE repair_reports (
-    id                  BIGINT   NOT NULL AUTO_INCREMENT,
-    repair_order_id     BIGINT   NOT NULL,
-    parts_cost          INT      NOT NULL,
-    labor_cost          INT      NOT NULL,
-    total_repair_cost   INT      NOT NULL COMMENT 'parts_cost + labor_cost',
-    trouble_description TEXT     NOT NULL,
-    created_at          DATETIME NOT NULL,
+    id                  BIGINT       NOT NULL AUTO_INCREMENT,
+    repair_order_id     BIGINT       NOT NULL,
+    trouble_description TEXT         NOT NULL,
+    repair_rows         JSON         NULL     COMMENT '수리 항목 상세 [{item,part,qty,unitPrice}]',
+    parts_cost          INT          NOT NULL,
+    labor_cost          INT          NOT NULL,
+    total_repair_cost   INT          NOT NULL COMMENT 'parts_cost + labor_cost',
+    repair_result       VARCHAR(20)  NOT NULL DEFAULT 'success' COMMENT 'success / partial / fail',
+    warranty            VARCHAR(20)  NOT NULL DEFAULT '3개월',
+    remarks             TEXT         NULL,
+    created_at          DATETIME     NOT NULL,
+    updated_at          DATETIME     NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_repair_reports_order (repair_order_id),
     CONSTRAINT fk_repair_reports_order FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id)
