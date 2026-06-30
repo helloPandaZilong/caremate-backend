@@ -8,6 +8,7 @@ import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.event.OrderStatusChangedEvent;
 import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.order.repository.RepairOrderRepository;
+import com.caremate.payment.client.TossPaymentsClient;
 import com.caremate.payment.dto.PaymentCancelResponse;
 import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
@@ -32,6 +33,7 @@ public class PaymentCancelService {
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final InsuranceClaimRepository insuranceClaimRepository;
     private final ApplicationEventPublisher eventPublisher;
+    private final TossPaymentsClient tossPaymentsClient;
 
     // 환불 불가 상태 (CLAIM_REQUESTED 이후)
     private static final Set<OrderStatus> NON_CANCELABLE_STATUSES = EnumSet.of(
@@ -66,9 +68,15 @@ public class PaymentCancelService {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION);
         }
 
-        // 6. PG 환불 처리 (실제 PG 연동 시 PG 취소 API 호출로 교체)
+        // 6. 토스페이먼츠 결제 취소 API 호출 — 응답이 CANCELED가 아니면 즉시 예외(전체 롤백)
         log.info("[결제 취소] paymentId={}, orderId={}, amount={}",
                 paymentId, order.getId(), payment.getTotalPaidAmount());
+
+        if (payment.getPaymentKey() == null) {
+            // payment_key가 없는 레거시 데이터 등 — 토스 취소 호출 불가
+            throw new BusinessException(ErrorCode.PG_CANCEL_FAILED, "취소할 결제 키 정보가 없습니다.");
+        }
+        tossPaymentsClient.cancel(payment.getPaymentKey(), "고객 요청에 의한 환불");
 
         // 7. insurance_claims 무효화 — CALCULATED 상태 청구 건 삭제
         //    이 시점은 연간 누적 가산 전이므로 카운터 보정 불필요
