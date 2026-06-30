@@ -27,6 +27,7 @@ spring:
   mongodb:
     uri: ${MONGO_URI}
     database: ${MONGO_DATABASE:caremate_audit}
+    auto-index-creation: true
 
   servlet:
     multipart:
@@ -71,6 +72,10 @@ gemini:
   api:
     key: ${GEMINI_API_KEY}
     url: https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent
+
+kakao:
+  api:
+    key: ${KAKAO_API_KEY}
 
 # ── 토스페이먼츠 (결제위젯/연동키 v1) ──────────────────────────────────────────
 # secret-key는 서버에서만 사용(Basic 인증). client-key는 FE SDK 초기화용으로
