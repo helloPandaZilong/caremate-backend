@@ -1,6 +1,5 @@
 package com.caremate.claim.controller;
 
-import com.caremate.claim.dto.SubmissionLinkResponse;
 import com.caremate.claim.service.ClaimPackageService;
 import com.caremate.global.response.ApiResponse;
 import com.caremate.payment.service.PaymentService;
@@ -32,7 +31,6 @@ import java.util.List;
  *
  *   GET  /api/customer/repair-orders/{orderId}/insurance-claims   결제 후 예상 보험금 내역 조회
  *   POST /api/customer/repair-orders/{orderId}/claim-request      결제 후 보험 제출용 서류 청구하기 + 패키지 zip 다운로드
- *   **미사용 GET  /api/customer/insurance-claims/{claimId}/submission-link 결제 후 제출 사이트 링크 조회
  *
  *   GET /api/customer/insurance-claims?page=0&size=20 내 청구 내역 목록
  */
@@ -80,13 +78,6 @@ public class InsuranceClaimController {
                 .headers(headers)
                 .body(new ByteArrayResource(zip));
     }
-
-    /** 결제 후 보험사 제출 사이트 링크 조회. */
-    @GetMapping("/api/customer/insurance-claims/{claimId}/submission-link")
-    public ApiResponse<SubmissionLinkResponse> getSubmissionLink(@PathVariable Long claimId) {
-        return ApiResponse.success(insuranceClaimQueryService.getSubmissionLink(claimId));
-    }
-
 
     /**
      * 내 청구 내역 목록

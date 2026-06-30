@@ -1,7 +1,5 @@
 package com.caremate.settlement.service;
 
-import com.caremate.claim.dto.SubmissionLinkResponse;
-import com.caremate.claim.service.port.SubmissionLinkResolver;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.insurance.entity.InsuranceProduct;
@@ -29,7 +27,6 @@ import java.util.List;
 public class InsuranceClaimQueryService {
 
     private final InsuranceClaimRepository insuranceClaimRepository;
-    private final SubmissionLinkResolver submissionLinkResolver;
 
     // 보험 상품 정보 조인을 위한 리포지토리
     private final MemberInsurancePolicyRepository memberInsurancePolicyRepository;
@@ -62,25 +59,6 @@ public class InsuranceClaimQueryService {
                 .orElseThrow(() -> new BusinessException(
                         ErrorCode.RESOURCE_NOT_FOUND,
                         "보험 상품 없음: " + policy.getInsuranceProductId()));
-    }
-
-    /**
-     *  미사용
-     *  결제 후 보험사 제출 사이트 링크 조회
-     */
-    public SubmissionLinkResponse getSubmissionLink(Long claimId) {
-        InsuranceClaim claim = insuranceClaimRepository.findById(claimId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "청구 내역 없음: " + claimId));
-
-        SubmissionLinkResolver.SubmissionLink link =
-                submissionLinkResolver.resolve(claim.getMemberInsurancePolicyId());
-
-        return SubmissionLinkResponse.builder()
-                .claimId(claim.getId())
-                .providerName(link.providerName())
-                .channelType(link.channelType())
-                .submissionLink(link.channelValue())
-                .build();
     }
 
     /**
