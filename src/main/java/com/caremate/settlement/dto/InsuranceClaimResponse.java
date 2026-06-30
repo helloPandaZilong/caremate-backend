@@ -22,7 +22,7 @@ public class InsuranceClaimResponse {
     private final int claimOrder;     // 1=통신사, 2=카드사
     private final int baseAmount;     // 산식 기준 금액
     private final int expectedAmount; // 예상 환급액 (화면 핵심 숫자)
-    private final String status;      // CALCULATED / PACKAGE_READY / SETTLED / VOID
+    private final String status;      // CALCULATED / PACKAGE_READY / SETTLED
     private final String claimMonth;  // 정산 연월 (예: 2026-06)
     private LocalDateTime createdAt;
 

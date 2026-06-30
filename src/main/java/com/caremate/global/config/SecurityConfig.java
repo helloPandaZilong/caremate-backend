@@ -52,7 +52,6 @@ public class SecurityConfig {
                         .requestMatchers("/api/address/**").permitAll()   // 회원가입 주소 검색 프록시
                         .requestMatchers("/api/insurance-products", "/api/insurance-products/**").permitAll()
                         .requestMatchers("/api/repair-shops", "/api/repair-shops/**").permitAll()
-                        .requestMatchers("/api/demo/**").permitAll() // 패키지 청구 중간발표 시연용(demo) 임시
 
                         // 역할별 공개
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
