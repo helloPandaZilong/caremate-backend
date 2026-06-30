@@ -1,7 +1,7 @@
 package com.caremate.payment.controller;
 
 import com.caremate.global.response.ApiResponse;
-import com.caremate.payment.dto.InsuranceClaimResponse;
+import com.caremate.payment.dto.CustomerInsuranceClaimResponse;
 import com.caremate.payment.service.InsuranceClaimService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController("customerInsuranceClaimController")
 @RequestMapping("/api/customer/insurance-claims")
 @RequiredArgsConstructor
-public class InsuranceClaimController {
+public class CustomerInsuranceClaimController {
 
     private final InsuranceClaimService insuranceClaimService;
 
