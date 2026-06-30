@@ -18,6 +18,8 @@ import org.springframework.stereotype.Component;
  * total_paid_amount: PaymentRepository 로 조회.
  * insurance_snapshot: RepairOrderRepository 로 조회.
  *
+ * memberId·orderNo 는 산출 완료 알림(EstimatedClaimNoticeEvent)에 쓰임.
+ *
  */
 @Component
 @RequiredArgsConstructor
@@ -36,7 +38,9 @@ public class SettlementInputAdapter implements SettlementInputPort {
 
         return new SettlementInput(
                 payment.getTotalPaidAmount(),
-                order.getInsuranceSnapshot()
+                order.getInsuranceSnapshot(),
+                order.getMemberId(),   // 알림 수신자
+                order.getOrderNo()     // 알림 표시용
         );
     }
 }
