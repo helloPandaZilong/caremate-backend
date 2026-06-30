@@ -27,7 +27,7 @@ public class RepairOrderResponse {
         List<String> before = images == null ? List.of()
                 : images.stream()
                 .filter(i -> i.getImageType() == OrderImage.ImageType.BEFORE_REPAIR)
-                .map(OrderImage::getImageUrl)
+                .map(OrderImage::getImageKey)
                 .toList();
         return RepairOrderResponse.builder()
                 .id(o.getId())
