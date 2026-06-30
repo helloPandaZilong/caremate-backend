@@ -102,7 +102,7 @@ public class PaymentConfirmService {
         // 토스 응답의 orderId·금액이 우리 쪽 값과 일치하는지 서버-서버 간 이중 검증
         if (!tossOrderId.equals(tossResponse.orderId())
                 || tossResponse.totalAmount() == null
-                || tossResponse.totalAmount() != request.getAmount()) {
+                || !tossResponse.totalAmount().equals(request.getAmount())) {
             log.error("[결제 승인] 토스 응답 불일치 — tossOrderId={}, responseOrderId={}, tossAmount={}",
                     tossOrderId, tossResponse.orderId(), tossResponse.totalAmount());
             throw new BusinessException(ErrorCode.PAYMENT_AMOUNT_MISMATCH);
