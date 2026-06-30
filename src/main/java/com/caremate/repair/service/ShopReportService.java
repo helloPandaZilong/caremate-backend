@@ -120,6 +120,7 @@ public class ShopReportService {
     private List<String> toBase64List(List<OrderImage> images, OrderImage.ImageType type) {
         return images.stream()
                 .filter(i -> i.getImageType() == type)
+                .filter(i -> i.getImageKey().startsWith("order-images/")) // 수리점 직접 업로드만 포함
                 .map(i -> s3UploadService.downloadAsBase64(i.getImageKey()))
                 .filter(b64 -> b64 != null)
                 .collect(Collectors.toList());
