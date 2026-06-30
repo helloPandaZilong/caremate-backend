@@ -22,7 +22,7 @@ CREATE TABLE members (
     phone      VARCHAR(20)  NOT NULL,
     role       VARCHAR(20)  NOT NULL COMMENT 'CUSTOMER / REPAIR_SHOP / ADMIN',
     status     VARCHAR(20)  NOT NULL COMMENT 'ACTIVE / INACTIVE',
-    provider     VARCHAR(20),                -- 추가됨
+    provider     VARCHAR(20) DEFAULT 'LOCAL' COMMENT 'LOCAL / GOOGLE',
     social_id    VARCHAR(255),               -- 추가됨
     created_at DATETIME     NOT NULL,
     updated_at DATETIME     NOT NULL,
