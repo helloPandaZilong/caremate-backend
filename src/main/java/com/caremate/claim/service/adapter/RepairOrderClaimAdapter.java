@@ -22,8 +22,10 @@ import org.springframework.stereotype.Component;
  * 청구에 필요한 주문 컨텍스트를 세 곳에서 모은다:
  *
  * RepairOrder(2번): 상태·주문번호·고객(memberId)·고장내용
- * Payment(6번): paymentId·결제금액·영수증
  * RepairReport(리포트): 부품비·공임비·총수리비
+ *
+ * Payment(6번): paymentId·결제금액·영수증
+ *
  *
  * 상태 전이(CLAIM_REQUESTED/COMPLETED)는 RepairOrder 의 status 를 변경.
  *
@@ -37,8 +39,10 @@ import org.springframework.stereotype.Component;
 public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
 
     private final RepairOrderRepository repairOrderRepository;
-    private final PaymentRepository paymentRepository;
     private final RepairReportRepository repairReportRepository;
+
+    private final PaymentRepository paymentRepository;
+
 
     @Override
     public OrderClaimContext loadForClaim(Long repairOrderId, Long requesterId) {
