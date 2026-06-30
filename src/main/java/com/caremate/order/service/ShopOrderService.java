@@ -3,6 +3,7 @@ package com.caremate.order.service;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.global.security.AuthUtil;
+import com.caremate.global.service.S3UploadService;
 import com.caremate.order.dto.*;
 import com.caremate.order.entity.OrderImage;
 import com.caremate.order.entity.OrderStatus;
@@ -37,6 +38,7 @@ public class ShopOrderService {
     private final MemberRepository memberRepository;
     private final AuthUtil authUtil;
     private final ApplicationEventPublisher eventPublisher;
+    private final S3UploadService s3UploadService;
 
     // ------------------------------------------------------------------
     // 조회 (2주차)
@@ -203,7 +205,7 @@ public class ShopOrderService {
     private List<String> filterImages(List<OrderImage> images, OrderImage.ImageType type) {
         return images.stream()
                 .filter(i -> i.getImageType() == type)
-                .map(OrderImage::getImageUrl)
+                .map(i -> s3UploadService.generatePresignedUrl(i.getImageKey()))
                 .collect(Collectors.toList());
     }
 
