@@ -30,8 +30,9 @@ public class OrderImage {
     @Column(name = "image_type", nullable = false, length = 20)
     private ImageType imageType;
 
+    /** S3 object key (예: order-images/4/before_repair/uuid.jpg) */
     @Column(name = "image_url", nullable = false, length = 500)
-    private String imageUrl;
+    private String imageKey;
 
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
