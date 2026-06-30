@@ -3,6 +3,8 @@ package com.caremate.claim.service.adapter;
 import com.caremate.claim.service.port.RepairOrderClaimPort;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
+import com.caremate.member.entity.Member;
+import com.caremate.member.repository.MemberRepository;
 import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.repository.RepairOrderRepository;
@@ -10,6 +12,8 @@ import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
 import com.caremate.repair.entity.RepairReport;
 import com.caremate.repair.repository.RepairReportRepository;
+import com.caremate.shop.entity.RepairShop;
+import com.caremate.shop.repository.RepairShopRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -20,18 +24,15 @@ import org.springframework.stereotype.Component;
  * RepairOrderClaimPort 구현체.
  *
  * 청구에 필요한 주문 컨텍스트를 세 곳에서 모은다:
- *
- * RepairOrder(2번): 상태·주문번호·고객(memberId)·고장내용
- * RepairReport(리포트): 부품비·공임비·총수리비
- *
- * Payment(6번): paymentId·결제금액·영수증
+ *   - RepairOrder: 상태·주문번호·고객(memberId)·고장내용·방문일시
+ *   - Member: 고객 실제 이름·연락처
+ *   - RepairShop: 수리점 상호·사업자번호·주소·연락처
+ *   - RepairReport: 부품비·공임비·총수리비·완료일
+ *   - Payment: paymentId·결제금액·결제수단·결제일시·영수증
  *
  *
  * 상태 전이(CLAIM_REQUESTED/COMPLETED)는 RepairOrder 의 status 를 변경.
  *
- * 주의: RepairOrder·OrderStatus(2번), RepairReport(리포트 담당)는 현재 가정/임시 엔티티이며,
- * 실제 엔티티 공유 시 메서드명만 맞추면 된다. customerName 은 members(1번)에 있어
- * 우선 memberId 기반 표기로 두고 추후 보강.
  */
 @Slf4j
 @Component
@@ -40,8 +41,9 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
 
     private final RepairOrderRepository repairOrderRepository;
     private final RepairReportRepository repairReportRepository;
-
     private final PaymentRepository paymentRepository;
+    private final MemberRepository memberRepository;       // 추가: 고객 이름
+    private final RepairShopRepository repairShopRepository; // 추가: 수리점 정보
 
 
     @Override
@@ -54,32 +56,18 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
             throw new BusinessException(ErrorCode.FORBIDDEN);
         }
 
-        Payment payment = paymentRepository.findByRepairOrderId(repairOrderId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "결제 없음: " + repairOrderId));
-
-        RepairReport report = repairReportRepository.findByRepairOrderId(repairOrderId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "리포트 없음: " + repairOrderId));
-
-        return new OrderClaimContext(
-                order.getStatus().name(),
-                order.getOrderNo(),
-                "고객" + order.getMemberId(),   // FIXME: members(1번)에서 실제 이름 조회
-                order.getMemberId(),
-                payment.getId(),
-                report.getPartsCost(),
-                report.getLaborCost(),
-                report.getTotalRepairCost(),
-                report.getTroubleDescription(),
-                payment.getPgReceiptUrl(),
-                payment.getTotalPaidAmount()
-        );
+       return buildContext(order);
     }
 
     @Override
     public OrderClaimContext loadForRetry(Long repairOrderId) {
         // 관리자 재시도 — 소유자 검증 없이 loadForClaim 과 동일한 컨텍스트 로드
-        RepairOrder order = repairOrderRepository.findById(repairOrderId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문 없음: " + repairOrderId));
+        return buildContext(findOrder(repairOrderId));
+    }
+
+    /** 주문 컨텍스트 조립 (loadForClaim / loadForRetry 공통). */
+    private OrderClaimContext buildContext(RepairOrder order) {
+        Long repairOrderId = order.getId();
 
         Payment payment = paymentRepository.findByRepairOrderId(repairOrderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "결제 없음: " + repairOrderId));
@@ -87,19 +75,41 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
         RepairReport report = repairReportRepository.findByRepairOrderId(repairOrderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "리포트 없음: " + repairOrderId));
 
+        // 고객 실제 이름 (members)
+        Member customer = memberRepository.findById(order.getMemberId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "고객 없음: " + order.getMemberId()));
+
+        // 수리점 (repair_orders.repair_shop_id 로 조회)
+        RepairShop shop = repairShopRepository.findById(order.getRepairShopId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "수리점 없음: " + order.getRepairShopId()));
+
         return new OrderClaimContext(
                 order.getStatus().name(),
                 order.getOrderNo(),
-                "고객" + order.getMemberId(),
+                customer.getName(),            // 실제 고객 이름
                 order.getMemberId(),
+                customer.getPhoneNumber(),           // 고객 연락처
+                shop.getShopName(),            // 수리점 상호
+                shop.getBusinessNumber(),      // 사업자번호
+                shop.getAddress(),             // 수리점 주소
+                shop.getPhone(),               // 수리점 연락처
+                order.getReservedVisitAt(),    // 방문 일시
                 payment.getId(),
                 report.getPartsCost(),
                 report.getLaborCost(),
                 report.getTotalRepairCost(),
                 report.getTroubleDescription(),
+                report.getCreatedAt(),         // 수리 완료일
                 payment.getPgReceiptUrl(),
-                payment.getTotalPaidAmount()
+                payment.getTotalPaidAmount(),
+                payment.getPaymentMethod(),    // 결제 수단
+                payment.getPaidAt()            // 결제 일시
         );
+    }
+
+    private RepairOrder findOrder(Long repairOrderId) {
+        return repairOrderRepository.findById(repairOrderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "주문 없음: " + repairOrderId));
     }
 
     @Override
@@ -130,10 +140,4 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
         log.info("[청구] 상태 전이 → CLAIM_COMPLETED orderId={}", repairOrderId);
     }
 
-    @Override
-    public Long findPaymentIdByOrder(Long repairOrderId) {
-        return paymentRepository.findByRepairOrderId(repairOrderId)
-                .map(Payment::getId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "결제 없음: " + repairOrderId));
-    }
 }

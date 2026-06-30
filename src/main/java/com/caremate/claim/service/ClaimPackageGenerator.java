@@ -1,5 +1,7 @@
 package com.caremate.claim.service;
 
+import java.time.LocalDateTime;
+
 /**
  * 기능 C(청구하기(제출 패키지(zip) 다운로드)).
  *
@@ -20,16 +22,30 @@ public interface ClaimPackageGenerator {
      */
     byte[] generateZip(PackageInput input);
 
-    // 패키지 생성에 필요한 입력 (주문 단위, 모든 보험사 공통 서류)
+    /** 패키지 생성에 필요한 입력 (주문 단위, 모든 보험사 공통 서류) */
     record PackageInput(
+            // 주문
             Long repairOrderId,
             String orderNo,
-            String customerName,
+            LocalDateTime reservedVisitAt,  // 방문 일시
+            // 고객
+            String customerName,            // 실제 이름
+            String customerPhone,           // 연락처
+            // 수리점
+            String shopName,                // 상호
+            String businessNumber,          // 사업자번호
+            String shopAddress,             // 주소
+            String shopPhone,               // 연락처
+            // 리포트
             int partsCost,
             int laborCost,
             int totalRepairCost,
             String troubleDescription,
-            String pgReceiptNo,      // 결제영수증 번호
-            int totalPaidAmount
+            LocalDateTime reportCreatedAt,  // 수리 완료일
+            // 결제
+            String pgReceiptNo,             // 결제영수증 번호(URL)
+            int totalPaidAmount,
+            String paymentMethod,           // 결제 수단
+            LocalDateTime paidAt            // 결제 일시
     ) {}
 }
