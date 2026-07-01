@@ -22,7 +22,7 @@ CREATE TABLE members (
     phone      VARCHAR(20)  NOT NULL,
     role       VARCHAR(20)  NOT NULL COMMENT 'CUSTOMER / REPAIR_SHOP / ADMIN',
     status     VARCHAR(20)  NOT NULL COMMENT 'ACTIVE / INACTIVE',
-    provider     VARCHAR(20),                -- 추가됨
+    provider     VARCHAR(20) DEFAULT 'LOCAL' COMMENT 'LOCAL / GOOGLE',
     social_id    VARCHAR(255),               -- 추가됨
     created_at DATETIME     NOT NULL,
     updated_at DATETIME     NOT NULL,
@@ -196,6 +196,7 @@ CREATE TABLE payments (
     expected_refund_amount  INT          NOT NULL DEFAULT 0,
     payment_method          VARCHAR(20)  NOT NULL DEFAULT 'PG',
     pg_receipt_url          VARCHAR(255) NOT NULL,
+    payment_key             VARCHAR(200) NULL,
     paid_at                 DATETIME     NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_payments_order (repair_order_id),
@@ -376,59 +377,4 @@ VALUES
  'FIXED', 30000, 0.00, 0,
  'KAKAO', 'https://pf.kakao.com/_rxepcj', 'KB국민카드 전용 월 990원', NOW());
 
- -- ============================================================
-
--- =========================================================
-
- -- ============================================================
- -- 예약 샘플 데이터
-INSERT INTO repair_orders 
-  (member_id, repair_shop_id, order_no, damage_description, reserved_visit_at, insurance_snapshot, status, rejected_reason, created_at, updated_at)
-VALUES
-  (2, 1, 'ORD-2026-TEST-001', 'iPhone 15 Pro 액정 파손 및 터치 불량', '2026-06-27 10:00:00', '{}', 'RECEIVED',  NULL, NOW(), NOW()),
-  (2, 1, 'ORD-2026-TEST-002', 'Galaxy S24 배터리 급격한 방전', '2026-06-27 14:00:00', '{}', 'RECEIVED',  NULL, NOW(), NOW()),
-  (2, 1, 'ORD-2026-TEST-003', 'iPhone 14 카메라 렌즈 파손', '2026-06-28 11:00:00', '{}', 'ACCEPTED',  NULL, NOW(), NOW()),
-  (2, 1, 'ORD-2026-TEST-004', 'Galaxy Z Flip 5 힌지 파손', '2026-06-28 15:00:00', '{}', 'ACCEPTED',  NULL, NOW(), NOW()),
-  (2, 1, 'ORD-2026-TEST-005', 'Pixel 8 Pro 침수 수리', '2026-06-25 11:00:00', '{}', 'REJECTED', '해당 일시 예약이 마감되었습니다.', NOW(), NOW()),
-  (2, 1, 'ORD-2026-TEST-006', 'iPhone 13 스피커 음량 저하', '2026-06-29 10:00:00', '{}', 'IN_REPAIR', NULL, NOW(), NOW()),
-  (2, 1, 'ORD-2026-TEST-007', 'Galaxy S23 충전 불량', '2026-07-01 13:00:00', '{}', 'REPAIR_DONE', NULL, NOW(), NOW());
-
-  -- ====================================
-  
--- 결제 샘플 데이터
-
-INSERT IGNORE INTO insurance_products (product_name, provider_type, provider_name, billing_cycle_months, billing_amount, monthly_fee_equivalent, coverage_per_incident, annual_limit, annual_claim_limit, self_pay_type, self_pay_amount, self_pay_rate, min_self_pay_amount, claim_channel_type, claim_channel_value, created_at)
-VALUES ('폰케어팩', 'CARD', '현대카드', 6, 5000, 833, 100000, 100000, 1, 'FIXED', 30000, 0.00, 0, 'KAKAO', '현대카드 폰케어팩 채널', NOW());
-
-INSERT INTO member_insurance_policies (member_id, insurance_product_id, provider_type, policy_number, start_date, end_date, annual_claim_count, annual_claimed_amount, status, created_at, updated_at)
-VALUES (
-  (SELECT id FROM members WHERE email = 'test@test.com'),
-  3,
-  'CARD', 'HC-20260101-0001', '2026-01-01', '2026-12-31', 0, 0, 'ACTIVE', NOW(), NOW()
-);
-
-INSERT INTO repair_reports (repair_order_id, parts_cost, labor_cost, total_repair_cost, trouble_description, created_at)
-VALUES (
-  (SELECT id FROM repair_orders WHERE order_no = 'ORD-2026-TEST-007'),
-  50000, 30000, 80000,
-  '[부품비] 후면 유리 모듈 50,000원 / [공임비] 후면 유리 교체 30,000원 / [정비내용] 후면 유리 파손으로 인한 교체 완료',
-  NOW()
-);
-
-UPDATE repair_orders
-SET insurance_snapshot = (
-  SELECT CONCAT('[{"policyId":', mip.id, ',"claimOrder":1,"annualLimit":100000,"selfPayRate":0,"selfPayType":"FIXED","providerType":"CARD","selfPayAmount":30000,"annualClaimLimit":1,"claimChannelType":"KAKAO","minSelfPayAmount":0,"claimChannelValue":"현대카드 폰케어팩 채널","coveragePerIncident":100000}]')
-  FROM member_insurance_policies mip
-  JOIN members m ON mip.member_id = m.id
-  WHERE m.email = 'test@test.com' AND mip.provider_type = 'CARD'
-)
-WHERE order_no = 'ORD-2026-TEST-007';
-
-INSERT INTO monthly_settlements (repair_shop_id, settlement_month, total_payment_amount, order_count, total_expected_refund_amount, created_at)
-VALUES
-((SELECT id FROM repair_shops WHERE business_number = '123-12-12345'), '2026-06', 500000, 5, 350000, NOW()),
-((SELECT id FROM repair_shops WHERE business_number = '123-12-12345'), '2026-05', 320000, 3, 210000, NOW()),
-((SELECT id FROM repair_shops WHERE business_number = '123-12-12345'), '2026-04', 780000, 8, 520000, NOW());
-
--- =========================================================
 commit;

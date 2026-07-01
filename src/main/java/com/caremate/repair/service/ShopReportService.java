@@ -8,6 +8,7 @@ import com.caremate.order.entity.OrderImage;
 import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.repository.OrderImageRepository;
 import com.caremate.order.repository.RepairOrderRepository;
+import com.caremate.repair.dto.GetReportResponse;
 import com.caremate.repair.dto.SaveReportRequest;
 import com.caremate.repair.entity.RepairReport;
 import com.caremate.repair.repository.RepairReportRepository;
@@ -75,6 +76,25 @@ public class ShopReportService {
         log.info("[ShopReportService] 리포트 저장 완료. orderId={}", orderId);
     }
 
+    // ── 리포트 조회 ────────────────────────────────────────────
+
+    @Transactional(readOnly = true)
+    public GetReportResponse getReport(Long orderId) {
+        return repairReportRepository.findByRepairOrderId(orderId)
+                .map(r -> new GetReportResponse(
+                        r.getId(),
+                        r.getTroubleDescription(),
+                        r.getRepairRows(),
+                        r.getPartsCost(),
+                        r.getLaborCost(),
+                        r.getTotalRepairCost(),
+                        r.getRepairResult(),
+                        r.getWarranty(),
+                        r.getRemarks()
+                ))
+                .orElse(null);
+    }
+
     // ── PDF 생성 ───────────────────────────────────────────────
 
     @Transactional(readOnly = true)
@@ -120,6 +140,7 @@ public class ShopReportService {
     private List<String> toBase64List(List<OrderImage> images, OrderImage.ImageType type) {
         return images.stream()
                 .filter(i -> i.getImageType() == type)
+                .filter(i -> i.getImageKey().startsWith("order-images/")) // 수리점 직접 업로드만 포함
                 .map(i -> s3UploadService.downloadAsBase64(i.getImageKey()))
                 .filter(b64 -> b64 != null)
                 .collect(Collectors.toList());

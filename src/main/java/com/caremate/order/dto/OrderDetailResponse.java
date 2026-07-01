@@ -14,8 +14,9 @@ public record OrderDetailResponse(
         LocalDateTime reservedVisitAt,
         OrderStatus status,
         String rejectedReason,
-        List<String> beforeRepairImageUrls,
-        List<String> afterRepairImageUrls,
+        List<String> customerImageUrls,       // 고객 접수 시 업로드한 사진
+        List<String> beforeRepairImageUrls,   // 수리점 촬영 수리 전 사진
+        List<String> afterRepairImageUrls,    // 수리점 촬영 수리 후 사진
         LocalDateTime createdAt,
         LocalDateTime updatedAt
 ) {

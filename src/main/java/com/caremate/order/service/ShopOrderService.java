@@ -57,6 +57,7 @@ public class ShopOrderService {
         RepairOrder order = findOwnedOrder(orderId, shopId);
 
         List<OrderImage> images = orderImageRepository.findByRepairOrderId(orderId);
+        List<String> customerUrls = filterCustomerImages(images, OrderImage.ImageType.BEFORE_REPAIR);
         List<String> beforeUrls = filterImages(images, OrderImage.ImageType.BEFORE_REPAIR);
         List<String> afterUrls = filterImages(images, OrderImage.ImageType.AFTER_REPAIR);
 
@@ -69,6 +70,7 @@ public class ShopOrderService {
                 order.getReservedVisitAt(),
                 order.getStatus(),
                 order.getRejectedReason(),
+                customerUrls,
                 beforeUrls,
                 afterUrls,
                 order.getCreatedAt(),
@@ -205,6 +207,15 @@ public class ShopOrderService {
     private List<String> filterImages(List<OrderImage> images, OrderImage.ImageType type) {
         return images.stream()
                 .filter(i -> i.getImageType() == type)
+                .filter(i -> i.getImageKey().startsWith("order-images/")) // 수리점 직접 업로드만
+                .map(i -> s3UploadService.generatePresignedUrl(i.getImageKey()))
+                .collect(Collectors.toList());
+    }
+
+    private List<String> filterCustomerImages(List<OrderImage> images, OrderImage.ImageType type) {
+        return images.stream()
+                .filter(i -> i.getImageType() == type)
+                .filter(i -> i.getImageKey().startsWith("orders/")) // 고객 접수 시 업로드만
                 .map(i -> s3UploadService.generatePresignedUrl(i.getImageKey()))
                 .collect(Collectors.toList());
     }
