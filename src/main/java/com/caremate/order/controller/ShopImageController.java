@@ -63,6 +63,7 @@ public class ShopImageController {
 
         List<Map<String, Object>> before = images.stream()
                 .filter(i -> i.getImageType() == OrderImage.ImageType.BEFORE_REPAIR)
+                .filter(i -> i.getImageKey().startsWith("order-images/")) // 수리점 직접 업로드만
                 .map(i -> Map.<String, Object>of(
                         "id", i.getId(),
                         "url", s3UploadService.generatePresignedUrl(i.getImageKey())))
@@ -70,6 +71,7 @@ public class ShopImageController {
 
         List<Map<String, Object>> after = images.stream()
                 .filter(i -> i.getImageType() == OrderImage.ImageType.AFTER_REPAIR)
+                .filter(i -> i.getImageKey().startsWith("order-images/")) // 수리점 직접 업로드만
                 .map(i -> Map.<String, Object>of(
                         "id", i.getId(),
                         "url", s3UploadService.generatePresignedUrl(i.getImageKey())))
