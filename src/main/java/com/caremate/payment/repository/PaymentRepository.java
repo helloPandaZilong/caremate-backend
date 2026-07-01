@@ -27,4 +27,14 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     // 배치 N+1 방지 — repairOrderId 목록으로 한 번에 조회
     List<Payment> findAllByRepairOrderIdIn(List<Long> repairOrderIds);
+
+    // 수리점 정산 화면용 — 특정 수리점 + 특정 연월(paidAt 기준) 결제 목록 (건별 내역)
+    // 정산 배치 집계(findCompletedPaymentsByMonth)와 동일하게 ro.status 를 조건에 넣지 않는다.
+    @Query("SELECT p FROM Payment p " +
+           "JOIN RepairOrder ro ON ro.id = p.repairOrderId " +
+           "WHERE ro.repairShopId = :repairShopId " +
+           "AND FUNCTION('DATE_FORMAT', p.paidAt, '%Y-%m') = :settlementMonth " +
+           "ORDER BY p.paidAt DESC")
+    List<Payment> findByShopAndMonth(@Param("repairShopId") Long repairShopId,
+                                      @Param("settlementMonth") String settlementMonth);
 }
