@@ -4,7 +4,9 @@ import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.global.service.S3UploadService;
 import com.caremate.member.repository.MemberRepository;
+import com.caremate.notification.event.ReportModifiedEvent;
 import com.caremate.order.entity.OrderImage;
+import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.repository.OrderImageRepository;
 import com.caremate.order.repository.RepairOrderRepository;
@@ -12,6 +14,7 @@ import com.caremate.repair.dto.GetReportResponse;
 import com.caremate.repair.dto.SaveReportRequest;
 import com.caremate.repair.entity.RepairReport;
 import com.caremate.repair.repository.RepairReportRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import com.openhtmltopdf.extend.FSSupplier;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
 import lombok.RequiredArgsConstructor;
@@ -39,11 +42,31 @@ public class ShopReportService {
     private final MemberRepository       memberRepository;
     private final S3UploadService        s3UploadService;
     private final TemplateEngine         templateEngine;
+    private final ApplicationEventPublisher eventPublisher;
+
+    /** 결제 완료 이후 상태 — 리포트 수정 불가 */
+    private static final java.util.Set<OrderStatus> PAYMENT_LOCKED = java.util.EnumSet.of(
+            OrderStatus.PAYMENT_COMPLETED,
+            OrderStatus.CLAIM_REQUESTED,
+            OrderStatus.CLAIM_COMPLETED,
+            OrderStatus.RECEIPT_UPLOADED
+    );
 
     // ── 저장 (upsert) ──────────────────────────────────────────
 
     @Transactional
     public void saveReport(Long orderId, SaveReportRequest req) {
+        RepairOrder order = repairOrderRepository.findById(orderId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "접수 건 없음: " + orderId));
+
+        // 결제 완료 이후 → 수정 불가
+        if (PAYMENT_LOCKED.contains(order.getStatus())) {
+            throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "결제 완료 후에는 리포트를 수정할 수 없습니다.");
+        }
+
+        boolean isModification = order.getStatus() == OrderStatus.REPAIR_DONE;
+
         RepairReport report = repairReportRepository.findByRepairOrderId(orderId)
                 .map(existing -> {
                     existing.update(
@@ -73,7 +96,17 @@ public class ShopReportService {
                         .build());
 
         repairReportRepository.save(report);
-        log.info("[ShopReportService] 리포트 저장 완료. orderId={}", orderId);
+        log.info("[ShopReportService] 리포트 저장 완료. orderId={}, isModification={}", orderId, isModification);
+
+        // REPAIR_DONE 이후 수정 → 고객에게 재알림
+        if (isModification) {
+            eventPublisher.publishEvent(new ReportModifiedEvent(
+                    order.getMemberId(),
+                    orderId,
+                    order.getOrderNo(),
+                    req.getTotalRepairCost()
+            ));
+        }
     }
 
     // ── 리포트 조회 ────────────────────────────────────────────

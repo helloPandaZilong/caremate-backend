@@ -77,4 +77,12 @@ public class ShopOrderController {
     public ApiResponse<OrderStatusChangeResponse> completeRepair(@PathVariable Long orderId) {
         return ApiResponse.success(shopOrderService.completeRepair(orderId));
     }
+
+    @PatchMapping("/{orderId}/repair-impossible")
+    public ApiResponse<OrderStatusChangeResponse> repairImpossible(
+            @PathVariable Long orderId,
+            @Valid @RequestBody RejectOrderRequest request
+    ) {
+        return ApiResponse.success(shopOrderService.repairImpossible(orderId, request));
+    }
 }
