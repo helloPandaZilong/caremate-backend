@@ -24,7 +24,7 @@ import java.util.zip.ZipOutputStream;
  * <p>필요 의존성(pom.xml):
  * - org.thymeleaf:thymeleaf
  * - com.openhtmltopdf:openhtmltopdf-pdfbox
- * 템플릿 위치: src/main/resources/templates/claim/repair-report.html, payment-receipt.html</p>
+ * 템플릿 위치: src/main/resources/templates/claim/repair-record.html, payment-receipt.html</p>
  */
 @Slf4j
 @Component
@@ -36,15 +36,15 @@ public class ClaimPackageGeneratorImpl implements ClaimPackageGenerator {
     @Override
     public byte[] generateZip(PackageInput input) {
         try {
-            // 1) 수리리포트 PDF
-            byte[] reportPdf = htmlToPdf(renderHtml("claim/repair-report", input));
+            // 1) 수리내역서 PDF
+            byte[] recordPdf = htmlToPdf(renderHtml("claim/repair-record", input));
             // 2) 결제영수증 PDF
             byte[] receiptPdf = htmlToPdf(renderHtml("claim/payment-receipt", input));
 
             // 3) 두 PDF를 zip으로 묶기
             ByteArrayOutputStream zipOut = new ByteArrayOutputStream();
             try (ZipOutputStream zip = new ZipOutputStream(zipOut)) {
-                addEntry(zip, "수리리포트_" + input.orderNo() + ".pdf", reportPdf);
+                addEntry(zip, "수리내역서_" + input.orderNo() + ".pdf", recordPdf);
                 addEntry(zip, "결제영수증_" + input.orderNo() + ".pdf", receiptPdf);
             }
             return zipOut.toByteArray();
@@ -75,6 +75,7 @@ public class ClaimPackageGeneratorImpl implements ClaimPackageGenerator {
         ctx.setVariable("totalRepairCost", input.totalRepairCost());
         ctx.setVariable("troubleDescription", input.troubleDescription());
         ctx.setVariable("reportCreatedAt", input.reportCreatedAt());
+        ctx.setVariable("repairRows", input.repairRows());   // 수리 항목 상세
         // 결제
         ctx.setVariable("pgReceiptNo", input.pgReceiptNo());
         ctx.setVariable("totalPaidAmount", input.totalPaidAmount());

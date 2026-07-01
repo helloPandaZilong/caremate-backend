@@ -5,19 +5,26 @@
     <title>수리 내역서</title>
     <style>
         * { font-family: 'NanumGothic', sans-serif; }
-        body { padding: 40px; color: #1a1a1a; font-size: 13px; line-height: 1.6; }
-        .header { text-align: center; border-bottom: 3px solid #2563eb; padding-bottom: 16px; margin-bottom: 24px; }
-        .header h1 { font-size: 22px; margin: 0; color: #2563eb; }
+        @page { size: A4; margin: 12mm; }
+        html, body { height: 100%; }
+        body { padding: 0; margin: 0; color: #1a1a1a; font-size: 11px; line-height: 1.4; }
+        .header { text-align: center; border-bottom: 3px solid #2563eb; padding-bottom: 10px; margin-bottom: 14px; }
+        .header h1 { font-size: 18px; margin: 0; color: #2563eb; }
         .header .sub { font-size: 11px; color: #666; margin-top: 4px; }
-        .section { margin-bottom: 20px; }
-        .section-title { font-size: 14px; font-weight: bold; border-left: 4px solid #2563eb; padding-left: 8px; margin-bottom: 10px; }
+        .section { margin-bottom: 12px; }
+        .section-title { font-size: 14px; font-weight: bold; border-left: 4px solid #2563eb; padding-left: 8px; margin-bottom: 6px; }
         table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #ddd; padding: 8px 10px; text-align: left; }
+        th, td { border: 1px solid #ddd; padding: 4px 8px; text-align: left; }
         th { background: #f1f5f9; width: 28%; font-weight: bold; }
         .cost-table th { width: 50%; text-align: center; background: #f1f5f9; }
         .cost-table td { text-align: right; }
         .total-row td { font-weight: bold; font-size: 15px; color: #2563eb; background: #eff6ff; }
-        .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 12px; }
+        .rows-table th { background: #f1f5f9; text-align: center; font-weight: bold; }
+        .rows-table td { text-align: center; }
+        .rows-table td.left { text-align: left; }
+        .rows-table td.right { text-align: right; }
+        .rows-empty { text-align: center; color: #999; padding: 10px; }
+        .footer { margin-top: 16px; text-align: center; font-size: 10px; color: #999; border-top: 1px solid #eee; padding-top: 8px; }
     </style>
 </head>
 <body>
@@ -53,6 +60,37 @@
         <tr><th>고장/정비 내용</th><td th:text="${troubleDescription}">-</td></tr>
         <tr><th>수리 완료일</th>
             <td th:text="${reportCreatedAt != null ? #temporals.format(reportCreatedAt, 'yyyy-MM-dd') : '-'}">-</td></tr>
+    </table>
+
+    <!-- 수리 항목 상세 (repairRows) -->
+    <table class="rows-table" style="margin-top: 8px;">
+        <thead>
+        <tr>
+            <th>수리 항목</th>
+            <th>부품명</th>
+            <th>수량</th>
+            <th>단가(원)</th>
+            <th>금액(원)</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${repairRows == null or repairRows.isEmpty()}">
+            <td class="rows-empty" colspan="5">등록된 수리 항목이 없습니다.</td>
+        </tr>
+        <!-- 1페이지 보장: 최대 10개까지만 표시 -->
+        <tr th:each="row, stat : ${repairRows}" th:if="${stat.index < 10}">
+            <td class="left" th:text="${row.item}">액정 교체</td>
+            <td class="left" th:text="${row.part}">LCD 패널</td>
+            <td th:text="${row.qty}">1</td>
+            <td class="right" th:text="${#numbers.formatInteger(row.unitPrice, 0, 'COMMA')}">0</td>
+            <td class="right" th:text="${#numbers.formatInteger(row.amount, 0, 'COMMA')}">0</td>
+        </tr>
+        <!-- 10개 초과 시 요약 행 -->
+        <tr th:if="${repairRows != null and repairRows.size() > 10}">
+            <td class="rows-empty" colspan="5"
+                th:text="'외 ' + ${repairRows.size() - 10} + '건 (상세 내역은 수리점 보관 원본 참조)'">외 N건</td>
+        </tr>
+        </tbody>
     </table>
 </div>
 
