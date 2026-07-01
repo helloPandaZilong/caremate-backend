@@ -18,6 +18,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
+
 /**
  * 기능 C(청구하기(제출 패키지(zip) 다운로드))
  *
@@ -83,6 +85,12 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
         RepairShop shop = repairShopRepository.findById(order.getRepairShopId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "수리점 없음: " + order.getRepairShopId()));
 
+        // repair 도메인 RepairRowItem → 청구 도메인 RepairRow 변환 (결합은 여기서만)
+        List<RepairRow> repairRows = report.getRepairRows() == null ? List.of()
+                : report.getRepairRows().stream()
+                  .map(r -> new RepairRow(r.getItem(), r.getPart(), r.getQty(), r.getUnitPrice()))
+                  .toList();
+
         return new OrderClaimContext(
                 order.getStatus().name(),
                 order.getOrderNo(),
@@ -100,6 +108,7 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
                 report.getTotalRepairCost(),
                 report.getTroubleDescription(),
                 report.getCreatedAt(),         // 수리 완료일
+                repairRows,                    // 수리 항목 상세
                 payment.getPgReceiptUrl(),
                 payment.getTotalPaidAmount(),
                 payment.getPaymentMethod(),    // 결제 수단

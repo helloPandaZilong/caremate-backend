@@ -223,6 +223,7 @@ public class ClaimPackageService {
                 ctx.totalRepairCost(),
                 ctx.troubleDescription(),
                 ctx.reportCreatedAt(),      // 수리 완료일
+                ctx.repairRows(),           // 수리 항목 상세
                 ctx.pgReceiptUrl(),
                 ctx.totalPaidAmount(),
                 ctx.paymentMethod(),        // 결제 수단
