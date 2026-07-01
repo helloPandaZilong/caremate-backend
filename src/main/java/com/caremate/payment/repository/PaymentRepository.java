@@ -16,12 +16,13 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     // 주문 ID로 결제 존재 여부 확인 (멱등 가드)
     boolean existsByRepairOrderId(Long repairOrderId);
 
-    // 월별 배치용 — 특정 연월에 PAYMENT_COMPLETED된 결제 목록 (수리점 ID 포함)
-    // repair_orders.repair_shop_id 를 함께 조회
+    // 월별 배치용 — 특정 연월에 결제 완료(paidAt 기준)된 결제 목록
+    // 주의: repair_orders.status 를 조건으로 걸지 않는다.
+    // payments 는 PAYMENT_COMPLETED 전이 시점에만 생성되므로 존재 자체가 결제완료를 의미하며,
+    // 이후 청구가 진행되어 ro.status 가 CLAIM_REQUESTED/CLAIM_COMPLETED 로 바뀌어도
+    // 매출 정산 집계 대상에서 빠지면 안 된다(기획서 11.6 — SETTLED는 청구 완료 여부와 무관).
     @Query("SELECT p FROM Payment p " +
-           "JOIN RepairOrder ro ON ro.id = p.repairOrderId " +
-           "WHERE ro.status = 'PAYMENT_COMPLETED' " +
-           "AND FUNCTION('DATE_FORMAT', p.paidAt, '%Y-%m') = :settlementMonth")
+           "WHERE FUNCTION('DATE_FORMAT', p.paidAt, '%Y-%m') = :settlementMonth")
     List<Payment> findCompletedPaymentsByMonth(@Param("settlementMonth") String settlementMonth);
 
     // 배치 N+1 방지 — repairOrderId 목록으로 한 번에 조회
