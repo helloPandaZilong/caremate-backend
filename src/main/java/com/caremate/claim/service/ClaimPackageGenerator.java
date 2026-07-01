@@ -1,12 +1,15 @@
 package com.caremate.claim.service;
 
+import com.caremate.claim.service.port.RepairOrderClaimPort;
+
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 기능 C(청구하기(제출 패키지(zip) 다운로드)).
  *
  * S3에 올리지 않음.
- * 수리리포트·결제영수증을 Thymeleaf로 HTML 렌더 →
+ * 수리내역서·결제영수증을 Thymeleaf로 HTML 렌더 →
  * openhtmltopdf로 PDF 2개 변환 →
  * java.util.zip으로 묶어 "zip 바이트"를 그대로 반환.
  *
@@ -17,7 +20,7 @@ import java.time.LocalDateTime;
 public interface ClaimPackageGenerator {
 
     /**
-     * 리포트+영수증을 묶은 zip 바이트 생성.
+     * 수리내역서+결제영수증을 묶은 zip 바이트 생성.
      * @return zip 파일의 바이트 (저장하지 않고 즉석 반환)
      */
     byte[] generateZip(PackageInput input);
@@ -42,6 +45,7 @@ public interface ClaimPackageGenerator {
             int totalRepairCost,
             String troubleDescription,
             LocalDateTime reportCreatedAt,  // 수리 완료일
+            List<RepairOrderClaimPort.RepairRow> repairRows,   // 수리 항목 상세
             // 결제
             String pgReceiptNo,             // 결제영수증 번호(URL)
             int totalPaidAmount,
