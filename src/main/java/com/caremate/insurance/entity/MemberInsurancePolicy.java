@@ -60,15 +60,17 @@ public class MemberInsurancePolicy {
 
     @Builder
     private MemberInsurancePolicy(Long memberId, Long insuranceProductId, String providerType,
-                                  String policyNumber, LocalDate startDate, LocalDate endDate) {
+                                  String policyNumber, LocalDate startDate, LocalDate endDate,
+                                  Integer initialClaimCount, Integer initialClaimedAmount) {
         this.memberId = memberId;
         this.insuranceProductId = insuranceProductId;
         this.providerType = providerType;
         this.policyNumber = policyNumber;
         this.startDate = startDate;
         this.endDate = endDate;
-        this.annualClaimCount = 0;
-        this.annualClaimedAmount = 0;
+        // 가입 전 이미 사용한 청구 이력이 있으면 초기값으로 반영 (없으면 0)
+        this.annualClaimCount = initialClaimCount != null ? initialClaimCount : 0;
+        this.annualClaimedAmount = initialClaimedAmount != null ? initialClaimedAmount : 0;
         this.status = STATUS_ACTIVE;
         LocalDateTime now = LocalDateTime.now();
         this.createdAt = now;
