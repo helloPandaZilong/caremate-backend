@@ -1,8 +1,10 @@
 package com.caremate.batch.controller;
 
 import com.caremate.batch.dto.MonthlySettlementResponse;
+import com.caremate.batch.dto.ShopSettlementOrderItemResponse;
 import com.caremate.batch.service.MonthlySettlementDetailService;
 import com.caremate.batch.service.MonthlySettlementDownloadService;
+import com.caremate.batch.service.MonthlySettlementOrderDetailService;
 import com.caremate.batch.service.MonthlySettlementService;
 import com.caremate.global.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class SettlementController {
     private final MonthlySettlementService monthlySettlementService;
     private final MonthlySettlementDetailService monthlySettlementDetailService;
     private final MonthlySettlementDownloadService monthlySettlementDownloadService;
+    private final MonthlySettlementOrderDetailService monthlySettlementOrderDetailService;
 
     /**
      * 월별 정산 목록 조회
@@ -75,5 +78,21 @@ public class SettlementController {
 
         return ResponseEntity.ok(ApiResponse.success(
                 monthlySettlementDetailService.getSettlementDetail(memberId, settlementMonth)));
+    }
+
+    /**
+     * 특정 월 건별(주문별) 결제 내역 조회
+     * GET /api/shop/settlements/{settlementMonth}/orders
+     * - settlementMonth 형식: 2026-06
+     * - payments.paidAt 기준으로 집계 화면의 합계(총 매출·건수)와 정합성이 맞는다.
+     */
+    @GetMapping("/{settlementMonth}/orders")
+    @PreAuthorize("hasAnyRole('REPAIR_SHOP', 'ADMIN')")
+    public ResponseEntity<ApiResponse<List<ShopSettlementOrderItemResponse>>> getSettlementOrders(
+            @AuthenticationPrincipal Long memberId,
+            @PathVariable String settlementMonth) {
+
+        return ResponseEntity.ok(ApiResponse.success(
+                monthlySettlementOrderDetailService.getSettlementOrders(memberId, settlementMonth)));
     }
 }
