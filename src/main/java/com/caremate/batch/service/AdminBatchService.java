@@ -29,9 +29,9 @@ public class AdminBatchService {
         try {
             monthlySettlementBatchJob.execute(settlementMonth);
 
-            // 배치 완료 후 최신 로그에서 status 조회
+            // 배치 완료 후 최신 로그에서 status 조회 (동일 연월 재실행 시 여러 건일 수 있으므로 최신 1건)
             String status = batchExecutionLogRepository
-                    .findBySettlementMonth(settlementMonth)
+                    .findTopBySettlementMonthOrderByExecutedAtDesc(settlementMonth)
                     .map(log -> log.getStatus())
                     .orElse("SUCCESS");
 
