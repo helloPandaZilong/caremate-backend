@@ -68,6 +68,20 @@ public class MemberInsurancePolicyService {
                     "이미 ACTIVE 상태의 동일 유형 보험이 있습니다: " + product.getProviderType());
         }
 
+        // 가입 전 기사용 청구 횟수/금액은 상품의 연간 한도를 초과할 수 없음
+        int priorClaimCount = req.getPriorClaimCount() != null ? req.getPriorClaimCount() : 0;
+        int priorClaimedAmount = req.getPriorClaimedAmount() != null ? req.getPriorClaimedAmount() : 0;
+        if (priorClaimCount > product.getAnnualClaimLimit()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "기사용 청구 횟수가 상품의 연간 한도를 초과했습니다. 입력=" + priorClaimCount
+                            + ", 한도=" + product.getAnnualClaimLimit());
+        }
+        if (priorClaimedAmount > product.getAnnualLimit()) {
+            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
+                    "기사용 청구 금액이 상품의 연간 한도를 초과했습니다. 입력=" + priorClaimedAmount
+                            + ", 한도=" + product.getAnnualLimit());
+        }
+
         MemberInsurancePolicy policy = MemberInsurancePolicy.builder()
                 .memberId(memberId)
                 .insuranceProductId(product.getId())
@@ -75,6 +89,8 @@ public class MemberInsurancePolicyService {
                 .policyNumber(req.getPolicyNumber())
                 .startDate(req.getStartDate())
                 .endDate(req.getEndDate())
+                .initialClaimCount(priorClaimCount)
+                .initialClaimedAmount(priorClaimedAmount)
                 .build();
         policy = policyRepository.save(policy);
         return PolicyResponse.from(policy, product);
