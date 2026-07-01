@@ -1,5 +1,6 @@
 package com.caremate.insurance.dto;
 
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
@@ -22,4 +23,12 @@ public class PolicyCreateRequest {
 
     @NotNull
     private LocalDate endDate;
+
+    /** 우리 서비스 가입 전 이미 사용한 청구 횟수 (선택, 기본 0) */
+    @Min(0)
+    private Integer priorClaimCount;
+
+    /** 우리 서비스 가입 전 이미 사용한 청구 금액 (선택, 기본 0) */
+    @Min(0)
+    private Integer priorClaimedAmount;
 }
