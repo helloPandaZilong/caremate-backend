@@ -1,6 +1,7 @@
 package com.caremate.repair.controller;
 
 import com.caremate.global.response.ApiResponse;
+import com.caremate.repair.dto.GetReportResponse;
 import com.caremate.repair.dto.SaveReportRequest;
 import com.caremate.repair.service.ShopReportService;
 import lombok.RequiredArgsConstructor;
@@ -22,6 +23,19 @@ import java.nio.charset.StandardCharsets;
 public class ShopReportController {
 
     private final ShopReportService shopReportService;
+
+    /**
+     * 수리 리포트 조회
+     * GET /api/shop/orders/{orderId}/report
+     * 리포트가 없으면 data: null 반환
+     */
+    @GetMapping
+    public ResponseEntity<ApiResponse<GetReportResponse>> getReport(
+            @PathVariable Long orderId
+    ) {
+        GetReportResponse report = shopReportService.getReport(orderId);
+        return ResponseEntity.ok(ApiResponse.success(report));
+    }
 
     /**
      * 수리 리포트 저장 (upsert)
