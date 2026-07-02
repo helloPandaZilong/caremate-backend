@@ -49,6 +49,12 @@ public class RepairShop {
     @Column(nullable = false, length = 20)
     private ShopStatus status;
 
+    @Column(name = "avg_rating", nullable = false, precision = 3, scale = 2)
+    private BigDecimal avgRating;
+
+    @Column(name = "review_count", nullable = false)
+    private Integer reviewCount;
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
@@ -56,6 +62,12 @@ public class RepairShop {
     @PreUpdate
     void touch() {
         this.updatedAt = LocalDateTime.now();
+        if (this.avgRating == null) {
+            this.avgRating = BigDecimal.ZERO;
+        }
+        if (this.reviewCount == null) {
+            this.reviewCount = 0;
+        }
     }
 
     public boolean isActive() {
