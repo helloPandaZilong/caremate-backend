@@ -112,17 +112,17 @@
     .badge-fail    { background: #f8d7da; color: #721c24; }
 
     /* ── 사진 ── */
+    .photo-section {
+      page-break-inside: avoid;
+    }
     .photo-grid {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 3mm;
       margin-top: 2mm;
     }
     .photo-grid img {
       width: 55mm;
       height: 55mm;
-      object-fit: cover;
       border: 1px solid #cccccc;
+      margin: 1.5mm;
     }
 
     /* ── 푸터 ── */
@@ -241,7 +241,7 @@
   </div>
 
   <!-- 수리 전 사진 -->
-  <div class="section" th:if="${beforeImages != null and !beforeImages.isEmpty()}">
+  <div class="section photo-section" th:if="${beforeImages != null and !beforeImages.isEmpty()}">
     <div class="section-name">수리 전 사진</div>
     <div class="photo-grid">
       <img th:each="b64 : ${beforeImages}"
@@ -251,7 +251,7 @@
   </div>
 
   <!-- 수리 후 사진 -->
-  <div class="section" th:if="${afterImages != null and !afterImages.isEmpty()}">
+  <div class="section photo-section" th:if="${afterImages != null and !afterImages.isEmpty()}">
     <div class="section-name">수리 후 사진</div>
     <div class="photo-grid">
       <img th:each="b64 : ${afterImages}"

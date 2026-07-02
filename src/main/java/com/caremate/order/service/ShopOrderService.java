@@ -4,6 +4,7 @@ import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.global.security.AuthUtil;
 import com.caremate.global.service.S3UploadService;
+import com.caremate.notification.event.RepairImpossibleEvent;
 import com.caremate.order.dto.*;
 import com.caremate.order.entity.OrderImage;
 import com.caremate.order.entity.OrderStatus;
@@ -45,9 +46,11 @@ public class ShopOrderService {
     // ------------------------------------------------------------------
 
     @Transactional(readOnly = true)
-    public Page<OrderListItemResponse> getOrders(OrderStatus status, LocalDate date, Pageable pageable) {
+    public Page<OrderListItemResponse> getOrders(OrderStatus status, LocalDate dateFrom, LocalDate dateTo,
+                                                  String customerName, Pageable pageable) {
         Long shopId = currentShopId();
-        return repairOrderRepository.searchByShop(shopId, status, date, pageable)
+        String nameFilter = (customerName != null && !customerName.isBlank()) ? customerName.trim() : null;
+        return repairOrderRepository.searchByShop(shopId, status, dateFrom, dateTo, nameFilter, pageable)
                 .map(this::toListItem);
     }
 
@@ -57,6 +60,7 @@ public class ShopOrderService {
         RepairOrder order = findOwnedOrder(orderId, shopId);
 
         List<OrderImage> images = orderImageRepository.findByRepairOrderId(orderId);
+        List<String> customerUrls = filterCustomerImages(images, OrderImage.ImageType.BEFORE_REPAIR);
         List<String> beforeUrls = filterImages(images, OrderImage.ImageType.BEFORE_REPAIR);
         List<String> afterUrls = filterImages(images, OrderImage.ImageType.AFTER_REPAIR);
 
@@ -69,6 +73,7 @@ public class ShopOrderService {
                 order.getReservedVisitAt(),
                 order.getStatus(),
                 order.getRejectedReason(),
+                customerUrls,
                 beforeUrls,
                 afterUrls,
                 order.getCreatedAt(),
@@ -128,6 +133,28 @@ public class ShopOrderService {
     @Transactional
     public OrderStatusChangeResponse completeRepair(Long orderId) {
         return transitionStatus(orderId, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_DONE, null);
+    }
+
+    @Transactional
+    public OrderStatusChangeResponse repairImpossible(Long orderId, RejectOrderRequest request) {
+        Long shopId = currentShopId();
+        RepairOrder order = lockOwnedOrderForUpdate(orderId, shopId);
+
+        guardStatus(order, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_IMPOSSIBLE);
+
+        OrderStatus previous = order.getStatus();
+        order.setStatus(OrderStatus.REPAIR_IMPOSSIBLE);
+        order.setRejectedReason(request.reason());
+        repairOrderRepository.save(order);
+
+        recordHistoryAndPublish(order, previous, OrderStatus.REPAIR_IMPOSSIBLE, request.reason());
+
+        // 고객 알림 직접 발행 — 결제 요청 없이 수리 불가 메시지만 전달
+        String orderNo = order.getOrderNo();
+        eventPublisher.publishEvent(new RepairImpossibleEvent(
+                order.getMemberId(), orderId, orderNo, request.reason()));
+
+        return new OrderStatusChangeResponse(orderId, previous, OrderStatus.REPAIR_IMPOSSIBLE);
     }
 
     // ------------------------------------------------------------------
@@ -205,6 +232,15 @@ public class ShopOrderService {
     private List<String> filterImages(List<OrderImage> images, OrderImage.ImageType type) {
         return images.stream()
                 .filter(i -> i.getImageType() == type)
+                .filter(i -> i.getImageKey().startsWith("order-images/")) // 수리점 직접 업로드만
+                .map(i -> s3UploadService.generatePresignedUrl(i.getImageKey()))
+                .collect(Collectors.toList());
+    }
+
+    private List<String> filterCustomerImages(List<OrderImage> images, OrderImage.ImageType type) {
+        return images.stream()
+                .filter(i -> i.getImageType() == type)
+                .filter(i -> i.getImageKey().startsWith("orders/")) // 고객 접수 시 업로드만
                 .map(i -> s3UploadService.generatePresignedUrl(i.getImageKey()))
                 .collect(Collectors.toList());
     }

@@ -1,4 +1,6 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
   profiles:
     active: local
 
@@ -74,6 +76,16 @@ gemini:
 kakao:
   api:
     key: ${KAKAO_API_KEY}
+
+# ── 토스페이먼츠 (결제위젯/연동키 v1) ──────────────────────────────────────────
+# secret-key는 서버에서만 사용(Basic 인증). client-key는 FE SDK 초기화용으로
+# 백엔드는 직접 사용하지 않지만, 동일 .env에서 한 번에 관리하기 위해 노출만 해둔다.
+toss:
+  payments:
+    secret-key: ${TOSS_SECRET_KEY}
+    client-key: ${TOSS_CLIENT_KEY:}
+    base-url: https://api.tosspayments.com
+
 
 mybatis:
   mapper-locations: classpath:mapper/*.xml

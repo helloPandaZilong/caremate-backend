@@ -1,6 +1,7 @@
 package com.caremate.notification.service;
 
 import com.caremate.notification.event.*;
+import com.caremate.notification.event.RepairImpossibleEvent;
 import com.caremate.notification.event.ShopApprovedNotificationEvent;
 import org.springframework.stereotype.Component;
 
@@ -41,6 +42,14 @@ public class NotificationMessageTemplate {
             return "예약 시간에 방문이 확인되지 않아 노쇼 처리되었습니다. 접수번호 " + e.orderNo()
                     + ", 센터 " + e.shopName()
                     + ", 예약일시 " + DATE_TIME.format(e.reservedVisitAt());
+        }
+        if (event instanceof RepairImpossibleEvent e) {
+            return "수리가 불가능한 상태로 판정되었습니다. 접수번호 " + e.orderNo()
+                    + ", 사유: " + safe(e.reason());
+        }
+        if (event instanceof ReportModifiedEvent e) {
+            return "수리 리포트가 수정되었습니다. 접수번호 " + e.orderNo()
+                    + ", 수정된 수리비 " + money(e.totalRepairCost()) + "원. 결제 전 내용을 확인해 주세요.";
         }
         if (event instanceof PaymentRequestedEvent e) {
             return "수리가 완료되었습니다. 총수리비 " + money(e.totalRepairCost()) + "원을 결제해 주세요. 접수번호 " + e.orderNo();
