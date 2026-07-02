@@ -1,6 +1,7 @@
 -- =============================================================
 -- CareMate — 스마트폰 A/S 보험 통합 관리 플랫폼
--- ERD 기준 통합본 v2.3 / MySQL DDL
+-- ERD 기준 통합본 v2.4 / MySQL DDL
+-- v2.4: shop_reviews 테이블 추가, repair_shops.avg_rating/review_count 추가
 -- =============================================================
 
 -- ==========================================
@@ -44,6 +45,8 @@ CREATE TABLE repair_shops (
     phone           VARCHAR(20)    NOT NULL,
     status          VARCHAR(20)    NOT NULL COMMENT 'ACTIVE / INACTIVE',
     fee_rate        INT            NOT NULL DEFAULT 10 COMMENT '플랫폼 수수료율(%)',
+    avg_rating      DECIMAL(3, 2)  NOT NULL DEFAULT 0 COMMENT '평균 별점 캐시',
+    review_count    INT            NOT NULL DEFAULT 0 COMMENT '별점 개수 캐시',
     updated_at      DATETIME       NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_repair_shops_business_number (business_number),
@@ -204,6 +207,25 @@ CREATE TABLE payments (
     CONSTRAINT fk_payments_order  FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id),
     CONSTRAINT fk_payments_member FOREIGN KEY (member_id)       REFERENCES members (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='인앱 PG 결제 및 영수증';
+
+-- -------------------------------------------------------------
+-- 4.10-1 shop_reviews  (repair_orders 1:1)
+-- -------------------------------------------------------------
+CREATE TABLE shop_reviews (
+    id                BIGINT       NOT NULL AUTO_INCREMENT,
+    repair_order_id   BIGINT       NOT NULL,
+    member_id         BIGINT       NOT NULL COMMENT '작성자(고객)',
+    repair_shop_id    BIGINT       NOT NULL,
+    rating            TINYINT      NOT NULL COMMENT '1~5 정수 별점',
+    created_at        DATETIME     NOT NULL,
+    updated_at        DATETIME     NOT NULL,
+    PRIMARY KEY (id),
+    UNIQUE KEY uq_shop_reviews_order (repair_order_id),
+    CONSTRAINT fk_shop_reviews_order   FOREIGN KEY (repair_order_id) REFERENCES repair_orders (id),
+    CONSTRAINT fk_shop_reviews_member  FOREIGN KEY (member_id)       REFERENCES members (id),
+    CONSTRAINT fk_shop_reviews_shop    FOREIGN KEY (repair_shop_id)  REFERENCES repair_shops (id),
+    CONSTRAINT chk_shop_reviews_rating CHECK (rating BETWEEN 1 AND 5)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='수리점 별점';
 
 -- -------------------------------------------------------------
 -- 4.11 insurance_claims
