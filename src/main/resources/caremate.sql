@@ -43,6 +43,7 @@ CREATE TABLE repair_shops (
     longitude       DECIMAL(10, 7) NOT NULL,
     phone           VARCHAR(20)    NOT NULL,
     status          VARCHAR(20)    NOT NULL COMMENT 'ACTIVE / INACTIVE',
+    fee_rate        INT            NOT NULL DEFAULT 10 COMMENT '플랫폼 수수료율(%)',
     updated_at      DATETIME       NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_repair_shops_business_number (business_number),
@@ -258,6 +259,8 @@ CREATE TABLE monthly_settlements (
     total_payment_amount         BIGINT      NOT NULL,
     order_count                  INT         NOT NULL,
     total_expected_refund_amount BIGINT      NOT NULL,
+    billing_status               VARCHAR(20) NOT NULL COMMENT '월말정산 수수료 청구 요청의 상태값',
+    notified_at                  DATETIME    NULL COMMENT '알림 시작',
     created_at                   DATETIME    NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_monthly_settlements (repair_shop_id, settlement_month),
@@ -321,19 +324,40 @@ INSERT INTO insurance_products
  self_pay_type, self_pay_amount, self_pay_rate, min_self_pay_amount,
  claim_channel_type, claim_channel_value, summary_note, created_at)
 VALUES
--- KT 파손 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 80만원)
-('KT 365 폰케어 2025(파손형)', 'TELECOM', 'KT',
+-- KT 365 폰케어 파손형 (SAMSUNG , 자기부담금 25%, 최소 3만원, 최대 80만원)
+('KT 365 폰케어(파손형)', 'TELECOM', 'KT',
  1, 5900, 5900,
  800000, 800000, 3,
  'RATE', 0, 25.00, 30000,
- 'WEBSITE', 'https://www.ktphoneins.com', 'KT 고객 전용 파손 보험', NOW()),
+ 'WEBSITE', 'https://www.ktphoneins.com/submit/broken/guide', 'KT 고객 전용 파손 보험', NOW()),
 
--- SKT 파손 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 100만원)
-('T 올케어플러스6(파손형)', 'TELECOM', 'SK텔레콤',
- 1, 7100, 7100,
- 700000, 700000, 3,
+-- KT 365 폰케어 일반형 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 70만원)
+('KT 365 폰케어(일반형)', 'TELECOM', 'KT',
+ 1, 6500, 6500,
+ 800000, 800000, 3,
  'RATE', 0, 25.00, 30000,
- 'WEBSITE', 'https://www.tallcare.co.kr/#/claim/rr', 'SK텔레콤 고객 전용 보험', NOW()),
+ 'WEBSITE', 'https://www.ktphoneins.com/submit/broken/guide', 'KT 고객 전용 일반 보험', NOW()),
+
+-- SKT 파손형 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 80만원)
+('T 올케어플러스6(파손형)', 'TELECOM', 'SKT',
+ 1, 6500, 6500,
+ 800000, 800000, 3,
+ 'RATE', 0, 25.00, 30000,
+ 'WEBSITE', 'https://www.tallcare.co.kr/#/claim/rr', 'SKT 고객 전용 보험', NOW()),
+
+-- LG U+ 파손 일반형 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 40만원)
+('LG U+ 폰 안심패스(파손 일반형)', 'TELECOM', 'LG U+',
+ 1, 4900, 4900,
+ 400000, 400000, 3,
+ 'RATE', 0, 25.00, 30000,
+ 'WEBSITE', 'https://www.lgucareplus.co.kr/#/apply/broken', 'LG U+ 고객 전용 보험', NOW()),
+
+-- LG U+ 파손 고급형 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 80만원)
+('LG U+ 폰 안심패스(파손 일반형)', 'TELECOM', 'LG U+',
+ 1, 6200, 6200,
+ 800000, 800000, 3,
+ 'RATE', 0, 25.00, 30000,
+ 'WEBSITE', 'https://www.lgucareplus.co.kr/#/apply/broken', 'LG U+ 고객 전용 보험', NOW()),
 
 -- 현대카드 폰케어팩 (SAMSUNG, 자기부담금 3만원 정액, 최대 7만원)
 ('현대카드 폰케어팩', 'CARD', '현대카드',
