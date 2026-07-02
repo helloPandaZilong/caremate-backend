@@ -30,19 +30,39 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
     boolean existsByOrderNo(String orderNo);
 
     /**
-     * 접수 목록 필터 검색 (status, date는 선택값).
-     * GET /api/shop/orders?status=&date=&page=&size=
+     * 접수 목록 필터 검색 (status, dateFrom, dateTo, customerName 모두 선택값).
+     * GET /api/shop/orders?status=&dateFrom=&dateTo=&customerName=&page=&size=
      */
-    @Query("""
+    @Query(value = """
             SELECT o FROM RepairOrder o
             WHERE o.repairShopId = :shopId
               AND (:status IS NULL OR o.status = :status)
-              AND (:date IS NULL OR FUNCTION('DATE', o.reservedVisitAt) = :date)
+              AND (:dateFrom IS NULL OR FUNCTION('DATE', o.reservedVisitAt) >= :dateFrom)
+              AND (:dateTo IS NULL OR FUNCTION('DATE', o.reservedVisitAt) <= :dateTo)
+              AND (:customerName IS NULL OR EXISTS (
+                    SELECT m FROM Member m
+                    WHERE m.id = o.memberId
+                    AND LOWER(m.name) LIKE LOWER(CONCAT('%', :customerName, '%'))
+                  ))
             ORDER BY o.createdAt DESC
+            """,
+            countQuery = """
+            SELECT COUNT(o) FROM RepairOrder o
+            WHERE o.repairShopId = :shopId
+              AND (:status IS NULL OR o.status = :status)
+              AND (:dateFrom IS NULL OR FUNCTION('DATE', o.reservedVisitAt) >= :dateFrom)
+              AND (:dateTo IS NULL OR FUNCTION('DATE', o.reservedVisitAt) <= :dateTo)
+              AND (:customerName IS NULL OR EXISTS (
+                    SELECT m FROM Member m
+                    WHERE m.id = o.memberId
+                    AND LOWER(m.name) LIKE LOWER(CONCAT('%', :customerName, '%'))
+                  ))
             """)
     Page<RepairOrder> searchByShop(@Param("shopId") Long shopId,
                                     @Param("status") OrderStatus status,
-                                    @Param("date") LocalDate date,
+                                    @Param("dateFrom") LocalDate dateFrom,
+                                    @Param("dateTo") LocalDate dateTo,
+                                    @Param("customerName") String customerName,
                                     Pageable pageable);
 
     /** 자점 데이터만 접근 가능 - 단순 조회용 */
