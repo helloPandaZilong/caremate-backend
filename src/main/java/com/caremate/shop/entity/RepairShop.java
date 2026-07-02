@@ -49,6 +49,9 @@ public class RepairShop {
     @Column(nullable = false, length = 20)
     private ShopStatus status;
 
+    @Column(name = "fee_rate", nullable = false, columnDefinition = "INT NOT NULL DEFAULT 10")
+    private int feeRate = 10;
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 

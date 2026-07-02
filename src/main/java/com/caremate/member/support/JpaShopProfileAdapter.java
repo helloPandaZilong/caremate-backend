@@ -44,6 +44,7 @@ public class JpaShopProfileAdapter implements ShopProfile {
                 .longitude(BigDecimal.valueOf(reg.longitude()))
                 .phone(reg.phone())
                 .status(RepairShop.ShopStatus.INACTIVE) // 가입 직후 승인 대기 상태
+                .feeRate(10)
                 .updatedAt(LocalDateTime.now())
                 .build();
 
