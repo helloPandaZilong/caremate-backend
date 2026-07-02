@@ -33,13 +33,15 @@ public class ShopOrderController {
     @GetMapping
     public ApiResponse<Page<OrderListItemResponse>> getOrders(
             @RequestParam(required = false) OrderStatus status,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dateTo,
+            @RequestParam(required = false) String customerName,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "" + DEFAULT_PAGE_SIZE) int size
     ) {
         int safeSize = Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
         Pageable pageable = PageRequest.of(Math.max(page, 0), safeSize);
-        return ApiResponse.success(shopOrderService.getOrders(status, date, pageable));
+        return ApiResponse.success(shopOrderService.getOrders(status, dateFrom, dateTo, customerName, pageable));
     }
 
     @GetMapping("/{orderId}")
