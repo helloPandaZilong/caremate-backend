@@ -8,6 +8,9 @@ import org.springframework.http.*;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 
+import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Base64;
 import java.util.Map;
 
 /**
@@ -66,7 +69,7 @@ public class GeminiService {
             context.append("\n\n현재 접수 건 참고 정보 (파일에 여러 건이 있을 경우 이 기기/증상과 일치하는 수리 기록을 우선 추출하세요):");
             if (customerName != null) context.append("\n- 참고 고객명(파일 대조용, 절대 customerName 출력에 사용 금지): ").append(customerName);
             if (deviceModel  != null) context.append("\n- 기기: ").append(deviceModel);
-            if (damageDesc   != null) context.append("\n- 접수 증상: ").append(damageDesc);
+            if (damageDesc   != null) context.append("\n- 고객 접수 증상(고객 자가 기술이므로 수리 기록 파일과 불일치 시 파일 내용을 우선하고, diagnosis 작성 시 보조 참고로만 활용): ").append(damageDesc);
         }
         String prompt = SYSTEM_PROMPT + context + "\n\n수리 기록 데이터:\n" + fileText;
 
@@ -119,5 +122,75 @@ public class GeminiService {
             }
         }
         throw new RuntimeException("AI 서비스가 일시적으로 불안정합니다. 잠시 후 다시 시도해주세요.");
+    }
+
+    /**
+     * 고객이 업로드한 파손 이미지를 Gemini Vision으로 분석하여 진단 텍스트를 반환.
+     */
+    public String diagnoseImage(MultipartFile imageFile) {
+        try {
+            String mimeType = imageFile.getContentType() != null ? imageFile.getContentType() : "image/jpeg";
+            String base64Image = Base64.getEncoder().encodeToString(imageFile.getBytes());
+
+            String prompt = """
+                    당신은 스마트폰 파손 진단 전문가입니다.
+                    첨부된 이미지를 분석하여 파손 상태를 간결하고 명확하게 설명해주세요.
+                    - 파손 부위와 상태를 구체적으로 서술 (예: 전면 디스플레이 좌측 하단부 파손, 액정 내부 번짐 확인됨)
+                    - 전문 용어를 사용하여 2~3문장 이내로 작성
+                    - 파손이 확인되지 않으면 "육안으로 확인되는 파손이 없습니다"라고 답변
+                    - JSON 형식 없이 순수 텍스트로만 반환
+                    """;
+
+            Map<String, Object> requestBody = Map.of(
+                    "contents", new Object[]{
+                            Map.of("parts", new Object[]{
+                                    Map.of("inlineData", Map.of(
+                                            "mimeType", mimeType,
+                                            "data", base64Image
+                                    )),
+                                    Map.of("text", prompt)
+                            })
+                    },
+                    "generationConfig", Map.of("temperature", 0.1)
+            );
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            String urlWithKey = apiUrl + "?key=" + apiKey;
+            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
+
+            int maxRetries = 3;
+            for (int attempt = 1; attempt <= maxRetries; attempt++) {
+                try {
+                    ResponseEntity<String> response = restTemplate.postForEntity(urlWithKey, entity, String.class);
+                    JsonNode root = objectMapper.readTree(response.getBody());
+                    JsonNode parts = root.path("candidates").get(0).path("content").path("parts");
+                    String responseText = "";
+                    for (JsonNode part : parts) {
+                        if (!part.path("thought").asBoolean(false)) {
+                            responseText = part.path("text").asText();
+                            break;
+                        }
+                    }
+                    log.info("[GeminiService] diagnoseImage response: {}", responseText);
+                    return responseText;
+                } catch (org.springframework.web.client.HttpServerErrorException e) {
+                    if (e.getStatusCode().value() == 503 && attempt < maxRetries) {
+                        long delay = 2000L * attempt;
+                        log.warn("[GeminiService] 503 응답 — {}초 후 재시도 ({}/{})", delay / 1000, attempt, maxRetries);
+                        try { Thread.sleep(delay); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                    } else {
+                        log.error("[GeminiService] diagnoseImage 실패: {}", e.getMessage());
+                        throw new RuntimeException("이미지 분석 중 오류가 발생했습니다.", e);
+                    }
+                }
+            }
+            throw new RuntimeException("AI 서비스가 일시적으로 불안정합니다. 잠시 후 다시 시도해주세요.");
+        } catch (RuntimeException e) {
+            throw e;
+        } catch (Exception e) {
+            log.error("[GeminiService] diagnoseImage 실패: {}", e.getMessage());
+            throw new RuntimeException("이미지 분석 중 오류가 발생했습니다.", e);
+        }
     }
 }

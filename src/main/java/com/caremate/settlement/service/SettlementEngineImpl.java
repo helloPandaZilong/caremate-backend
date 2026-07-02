@@ -2,6 +2,7 @@ package com.caremate.settlement.service;
 
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
+import com.caremate.notification.event.EstimatedClaimNoticeEvent;
 import com.caremate.settlement.dto.CalculationResult;
 import com.caremate.settlement.dto.InsuranceSnapshotItem;
 import com.caremate.settlement.dto.SettlementResult;
@@ -11,6 +12,7 @@ import com.caremate.settlement.repository.InsuranceClaimRepository;
 import com.caremate.settlement.repository.SettlementEngineLogRepository;
 import com.caremate.settlement.service.port.PolicyAccumulatorPort;
 import com.caremate.settlement.service.port.SettlementInputPort;
+import org.springframework.context.ApplicationEventPublisher;
 import tools.jackson.core.type.TypeReference;
 // Spring Boot 4.x → Jackson 3.x 사용, 패키지가 tools.jackson 으로 이동됨
 // Jackson 3.x에서 JacksonException은 RuntimeException(unchecked)으로 변경됨
@@ -56,6 +58,8 @@ public class SettlementEngineImpl implements SettlementEngine {
     private final SettlementEngineLogRepository engineLogRepository;
 
     private final ObjectMapper objectMapper;
+
+    private final ApplicationEventPublisher eventPublisher;
 
     private static final DateTimeFormatter MONTH_FMT = DateTimeFormatter.ofPattern("yyyy-MM");
 
@@ -113,6 +117,20 @@ public class SettlementEngineImpl implements SettlementEngine {
                     orderId, insuranceSnapshotJson, toJson(results)));
 
             log.info("정산 완료: orderId={} 청구 {}건 예상환급합계={}", orderId, saved.size(), totalExpected);
+
+            // 5-1) 산출 완료 알림 이벤트 발행 (고객 수신)
+            //      입력에서 memberId·orderNo 를 가져와 수신자/표시 정보로 사용.
+            List<EstimatedClaimNoticeEvent.ClaimAmount> claimAmounts = results.stream()
+                    .map(r -> new EstimatedClaimNoticeEvent.ClaimAmount(
+                            r.getProviderType(), r.getProviderName(), r.getExpectedAmount()))
+                    .toList();
+
+            eventPublisher.publishEvent(new EstimatedClaimNoticeEvent(
+                    input.memberId(),     // 수신자 (고객)
+                    orderId,
+                    input.orderNo(),
+                    totalExpected,
+                    claimAmounts));
 
             // 6) 반환용 SettlementResult 조립
             return toSettlementResult(saved);

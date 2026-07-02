@@ -9,6 +9,8 @@ public enum NotificationType {
     ORDER_REJECTED,
     NO_SHOW_WARNING, // 노쇼 예정 경고
     NO_SHOW, // 실제 노쇼 처리 완료
+    REPAIR_IMPOSSIBLE, // 수리 불가 판정
+    REPORT_MODIFIED,   // 수리 리포트 수정 (REPAIR_DONE 이후) — 고객 재알림
 
     // 결제/정산
     PAYMENT_REQUESTED,

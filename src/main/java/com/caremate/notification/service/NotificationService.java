@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -31,7 +32,7 @@ public class NotificationService {
     private final NotificationLogService notificationLogService;
     private final AdminAlertService adminAlertService;
 
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public Notification create(NotificationEvent event) {
         String message = messageTemplate.render(event);
         return notificationRepository.save(Notification.create(
