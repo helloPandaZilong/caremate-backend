@@ -37,12 +37,17 @@ public class JpaOrderStatusHistoryQueryAdapter implements OrderStatusHistoryQuer
                 .map(history -> new OrderStatusHistoryEntry(
                         history.getId(),
                         history.getRepairOrderId(),
-                        history.getPreviousStatus().name(),
-                        history.getChangedStatus().name(),
+                        statusName(history.getPreviousStatus()),
+                        statusName(history.getChangedStatus()),
                         history.getChangedBy(),
                         history.getNote(),
                         history.getChangedAt()
                 ))
                 .toList();
     }
+
+    private String statusName(Enum<?> status) {
+        return status == null ? null : status.name();
+    }
+
 }
