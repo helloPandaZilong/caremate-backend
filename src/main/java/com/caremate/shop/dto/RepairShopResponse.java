@@ -15,6 +15,8 @@ public class RepairShopResponse {
     private BigDecimal latitude;
     private BigDecimal longitude;
     private String phone;
+    private BigDecimal avgRating;
+    private Integer reviewCount;
 
     public static RepairShopResponse from(RepairShop shop) {
         return RepairShopResponse.builder()
@@ -24,6 +26,8 @@ public class RepairShopResponse {
                 .latitude(shop.getLatitude())
                 .longitude(shop.getLongitude())
                 .phone(shop.getPhone())
+                .avgRating(shop.getAvgRating())
+                .reviewCount(shop.getReviewCount())
                 .build();
     }
 }
