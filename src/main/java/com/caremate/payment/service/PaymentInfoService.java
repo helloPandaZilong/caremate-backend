@@ -65,6 +65,10 @@ public class PaymentInfoService {
                 .totalRepairCost(report.getTotalRepairCost())
                 .status(order.getStatus().name())
                 .paymentId(payment.map(Payment::getId).orElse(null))
+                .partsCost(report.getPartsCost())
+                .laborCost(report.getLaborCost())
+                .troubleDescription(report.getTroubleDescription())
+                .repairRows(report.getRepairRows())
                 .build();
     }
 }
