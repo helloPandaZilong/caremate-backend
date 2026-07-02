@@ -353,7 +353,7 @@ VALUES
  'WEBSITE', 'https://www.lgucareplus.co.kr/#/apply/broken', 'LG U+ 고객 전용 보험', NOW()),
 
 -- LG U+ 파손 고급형 (SAMSUNG, 자기부담금 25%, 최소 3만원, 최대 80만원)
-('LG U+ 폰 안심패스(파손 일반형)', 'TELECOM', 'LG U+',
+('LG U+ 폰 안심패스(파손 고급형)', 'TELECOM', 'LG U+',
  1, 6200, 6200,
  800000, 800000, 3,
  'RATE', 0, 25.00, 30000,
