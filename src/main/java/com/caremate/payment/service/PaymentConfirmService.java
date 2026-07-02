@@ -112,16 +112,21 @@ public class PaymentConfirmService {
                     "결제가 완료되지 않았습니다. (status=" + tossResponse.status() + ")");
         }
 
-        // 5. payments 저장 — 토스 응답값(영수증 URL·paymentKey)을 그대로 사용
+        // 5. payments 저장 — 토스 응답값(영수증 URL·paymentKey·결제수단)을 그대로 사용
         String pgReceiptUrl = (tossResponse.receipt() != null && tossResponse.receipt().url() != null)
                 ? tossResponse.receipt().url()
                 : "https://dashboard.tosspayments.com/payments/" + tossResponse.paymentKey();
+        // 토스가 내려주는 실제 결제수단(예: "카드", "휴대폰")을 그대로 저장한다.
+        // 값이 비어오는 예외 케이스에 대비해 "PG"로 폴백.
+        String paymentMethod = (tossResponse.method() != null && !tossResponse.method().isBlank())
+                ? tossResponse.method()
+                : "PG";
         Payment payment = Payment.builder()
                 .repairOrderId(orderId)
                 .memberId(memberId)
                 .totalPaidAmount(request.getAmount())
                 .expectedRefundAmount(0)
-                .paymentMethod("PG")
+                .paymentMethod(paymentMethod)
                 .pgReceiptUrl(pgReceiptUrl)
                 .paymentKey(tossResponse.paymentKey())
                 .paidAt(LocalDateTime.now())
