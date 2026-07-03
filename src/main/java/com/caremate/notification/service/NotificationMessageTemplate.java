@@ -47,6 +47,10 @@ public class NotificationMessageTemplate {
             return "수리가 불가능한 상태로 판정되었습니다. 접수번호 " + e.orderNo()
                     + ", 사유: " + safe(e.reason());
         }
+        if (event instanceof RepairStartedEvent e) {
+            return "수리가 시작되었습니다. 접수번호 " + e.orderNo()
+                    + ". 수리 진행 상황은 대시보드에서 확인할 수 있습니다.";
+        }
         if (event instanceof ReportModifiedEvent e) {
             return "수리 리포트가 수정되었습니다. 접수번호 " + e.orderNo()
                     + ", 수정된 수리비 " + money(e.totalRepairCost()) + "원. 결제 전 내용을 확인해 주세요.";
