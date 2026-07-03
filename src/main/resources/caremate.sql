@@ -281,6 +281,8 @@ CREATE TABLE monthly_settlements (
     order_count                  INT         NOT NULL,
     total_expected_refund_amount BIGINT      NOT NULL,
     billing_status               VARCHAR(20) NOT NULL COMMENT 'PENDING, NOTIFIED, PAID, OVERDUE',
+    due_date                     VARCHAR(10) NULL COMMENT '납부 기한',
+    due_reminded_at              DATETIME    NULL COMMENT '납부 마감 하루 전 알림 발송 시각',
     notified_at                  DATETIME    NULL COMMENT '알림 시작',
     due_date                     VARCHAR(10) NULL COMMENT '관리자가 지정한 수수료 납부 기한',
     created_at                   DATETIME    NOT NULL,

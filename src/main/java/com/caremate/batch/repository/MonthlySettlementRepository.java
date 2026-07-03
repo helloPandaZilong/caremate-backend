@@ -25,6 +25,10 @@ public interface MonthlySettlementRepository extends JpaRepository<MonthlySettle
     List<MonthlySettlement> findBySettlementMonthAndBillingStatus(
             String settlementMonth, MonthlySettlement.BillingStatus billingStatus);
 
+    List<MonthlySettlement> findByBillingStatusAndDueDateAndDueRemindedAtIsNull(
+            MonthlySettlement.BillingStatus billingStatus,
+            String dueDate
+    );
     // 대시보드 — 수리점 전체 정산 누적 총액
     @Query("SELECT COALESCE(SUM(m.totalPaymentAmount), 0) FROM MonthlySettlement m")
     Long sumTotalPaymentAmount();
