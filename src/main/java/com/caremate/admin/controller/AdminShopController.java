@@ -23,6 +23,11 @@ public class AdminShopController {
         return ApiResponse.success(service.getPending());
     }
 
+    @GetMapping("/pending/{shopId}")
+    public ApiResponse<ShopApproval.PendingShop> pendingDetail(@PathVariable Long shopId) {
+        return ApiResponse.success(service.getPendingDetail(shopId));
+    }
+
     // 가입 승인/반려 상태값 변동
     @PatchMapping("/{shopId}/status")
     public ResponseEntity<ApiResponse<Void>> changeStatus(@PathVariable("shopId") Long shopMemberId,
