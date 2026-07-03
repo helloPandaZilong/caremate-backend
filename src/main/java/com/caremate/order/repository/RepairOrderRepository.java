@@ -85,10 +85,10 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
 
     /**
      * A/S 접수 시 예약 시간대 혼잡도 조회용 — 같은 수리점, 같은 방문 일시로
-     * 이미 접수된(취소/거절/노쇼 제외) 건수.
+     * 수리점이 수락한(ACCEPTED 이후) 확정 예약 건수.
      */
-    long countByRepairShopIdAndReservedVisitAtAndStatusNotIn(
-            Long repairShopId, LocalDateTime reservedVisitAt, Collection<OrderStatus> excludedStatuses);
+    long countByRepairShopIdAndReservedVisitAtAndStatusIn(
+            Long repairShopId, LocalDateTime reservedVisitAt, Collection<OrderStatus> includedStatuses);
 
     /**
      * 관리자 청구 모니터링 — CLAIM_REQUESTED 상태인 전체 건 조회.

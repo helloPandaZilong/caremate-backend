@@ -42,9 +42,14 @@ public class RepairOrderService {
 
     private static final DateTimeFormatter PATH_FMT = DateTimeFormatter.ofPattern("yyyy/MM");
 
-    /** 예약 인원 집계에서 제외할 상태 — 취소/거절/노쇼는 실제 방문으로 이어지지 않음. */
-    private static final Set<OrderStatus> RESERVATION_COUNT_EXCLUDED_STATUSES =
-            EnumSet.of(OrderStatus.CANCELED, OrderStatus.REJECTED, OrderStatus.NO_SHOW);
+    /**
+     * 예약 인원 집계 대상 상태 — 수리점이 수락(ACCEPTED)한 이후 상태만 확정된 예약으로 카운트.
+     * RECEIVED(수락 전 접수 대기)와 취소/거절/노쇼는 실제 방문으로 이어지지 않아 제외.
+     */
+    private static final Set<OrderStatus> RESERVATION_COUNT_INCLUDED_STATUSES = EnumSet.of(
+            OrderStatus.ACCEPTED, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_IMPOSSIBLE,
+            OrderStatus.REPAIR_DONE, OrderStatus.PAYMENT_COMPLETED, OrderStatus.CLAIM_REQUESTED,
+            OrderStatus.CLAIM_COMPLETED, OrderStatus.RECEIPT_UPLOADED);
 
     private final RepairOrderRepository repairOrderRepository;
     private final OrderImageRepository orderImageRepository;
@@ -174,8 +179,8 @@ public class RepairOrderService {
     @Transactional(readOnly = true)
     public ReservationCountResponse countReservations(Long repairShopId, LocalDateTime reservedVisitAt) {
         repairShopService.getActiveShopOrThrow(repairShopId);
-        long count = repairOrderRepository.countByRepairShopIdAndReservedVisitAtAndStatusNotIn(
-                repairShopId, reservedVisitAt, RESERVATION_COUNT_EXCLUDED_STATUSES);
+        long count = repairOrderRepository.countByRepairShopIdAndReservedVisitAtAndStatusIn(
+                repairShopId, reservedVisitAt, RESERVATION_COUNT_INCLUDED_STATUSES);
         return new ReservationCountResponse(repairShopId, reservedVisitAt, count);
     }
 
