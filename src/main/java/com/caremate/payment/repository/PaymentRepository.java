@@ -1,12 +1,15 @@
 package com.caremate.payment.repository;
 
 import com.caremate.payment.entity.Payment;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.LocalDateTime;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
@@ -37,4 +40,33 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
            "ORDER BY p.paidAt DESC")
     List<Payment> findByShopAndMonth(@Param("repairShopId") Long repairShopId,
                                       @Param("settlementMonth") String settlementMonth);
+
+    // 수리점 전체 결제 내역 페이지 조회 — 월 제약 없이 전체 이력을 최신순으로, 기간/키워드/결제수단 필터 지원.
+    // 키워드는 주문번호(orderNo) 또는 고객명(Member.name)에 대해 부분일치(OR)로 검색한다.
+    // 페이징 단계에서 걸러야 totalElements/totalPages 가 정확해지므로, DB 조인 쿼리에서 직접 필터링한다.
+    @Query(value = "SELECT p FROM Payment p " +
+           "JOIN RepairOrder ro ON ro.id = p.repairOrderId " +
+           "JOIN Member m ON m.id = p.memberId " +
+           "WHERE ro.repairShopId = :repairShopId " +
+           "AND (:dateFrom IS NULL OR p.paidAt >= :dateFrom) " +
+           "AND (:dateTo IS NULL OR p.paidAt <= :dateTo) " +
+           "AND (:paymentMethod IS NULL OR p.paymentMethod = :paymentMethod) " +
+           "AND (:keyword IS NULL OR ro.orderNo LIKE CONCAT('%', :keyword, '%') " +
+           "     OR m.name LIKE CONCAT('%', :keyword, '%')) " +
+           "ORDER BY p.paidAt DESC",
+           countQuery = "SELECT COUNT(p) FROM Payment p " +
+           "JOIN RepairOrder ro ON ro.id = p.repairOrderId " +
+           "JOIN Member m ON m.id = p.memberId " +
+           "WHERE ro.repairShopId = :repairShopId " +
+           "AND (:dateFrom IS NULL OR p.paidAt >= :dateFrom) " +
+           "AND (:dateTo IS NULL OR p.paidAt <= :dateTo) " +
+           "AND (:paymentMethod IS NULL OR p.paymentMethod = :paymentMethod) " +
+           "AND (:keyword IS NULL OR ro.orderNo LIKE CONCAT('%', :keyword, '%') " +
+           "     OR m.name LIKE CONCAT('%', :keyword, '%'))")
+    Page<Payment> findByShop(@Param("repairShopId") Long repairShopId,
+                              @Param("dateFrom") LocalDateTime dateFrom,
+                              @Param("dateTo") LocalDateTime dateTo,
+                              @Param("keyword") String keyword,
+                              @Param("paymentMethod") String paymentMethod,
+                              Pageable pageable);
 }
