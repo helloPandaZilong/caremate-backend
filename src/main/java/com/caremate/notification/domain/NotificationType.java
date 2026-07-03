@@ -25,5 +25,6 @@ public enum NotificationType {
     BATCH_COMPLETED,
 
     // 수리점 가입 심사
+    SHOP_SIGNUP_REQUESTED, // 신규 수리점 가입 요청 - 관리자 수신
     REPAIR_SHOP_APPROVED,  // 관리자가 수리점 가입을 승인했을 때 수리점에 발송
 }
