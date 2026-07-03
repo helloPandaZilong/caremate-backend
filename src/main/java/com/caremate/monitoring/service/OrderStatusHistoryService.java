@@ -30,7 +30,8 @@ public class OrderStatusHistoryService {
 
     private static final Map<String, String> TERMINAL_DISPLAY_NAMES = Map.of(
             "REJECTED", "접수반려",
-            "NO_SHOW", "노쇼"
+            "NO_SHOW", "노쇼",
+            "REPAIR_IMPOSSIBLE", "수리불가"
     );
 
     private final OrderStatusHistoryQueryPort queryPort;
