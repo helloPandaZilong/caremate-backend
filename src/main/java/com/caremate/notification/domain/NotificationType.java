@@ -27,4 +27,8 @@ public enum NotificationType {
     // 수리점 가입 심사
     SHOP_SIGNUP_REQUESTED, // 신규 수리점 가입 요청 - 관리자 수신
     REPAIR_SHOP_APPROVED,  // 관리자가 수리점 가입을 승인했을 때 수리점에 발송
+
+    //수수료 청구
+    FEE_CHARGE_REQUESTED,   // 관리자 수수료 청구 요청 - 수리점 수신
+    FEE_PAYMENT_DUE_SOON,   // 납부 마감 하루 전 알림 - 수리점 수신
 }

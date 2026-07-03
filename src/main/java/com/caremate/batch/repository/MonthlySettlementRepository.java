@@ -23,4 +23,9 @@ public interface MonthlySettlementRepository extends JpaRepository<MonthlySettle
     // 특정 연월 + 청구 상태로 조회 (일괄 발송 대상 필터)
     List<MonthlySettlement> findBySettlementMonthAndBillingStatus(
             String settlementMonth, MonthlySettlement.BillingStatus billingStatus);
+
+    List<MonthlySettlement> findByBillingStatusAndDueDateAndDueRemindedAtIsNull(
+            MonthlySettlement.BillingStatus billingStatus,
+            String dueDate
+    );
 }
