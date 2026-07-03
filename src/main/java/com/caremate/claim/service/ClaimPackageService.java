@@ -8,6 +8,11 @@ import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.notification.event.ClaimDispatchFailedEvent;
 import com.caremate.notification.event.ClaimDispatchSuccessEvent;
+import com.caremate.notification.event.ClaimRequestedEvent;
+import com.caremate.order.entity.RepairOrder;
+import com.caremate.order.repository.RepairOrderRepository;
+import com.caremate.shop.entity.RepairShop;
+import com.caremate.shop.repository.RepairShopRepository;
 import com.caremate.settlement.entity.InsuranceClaim;
 import com.caremate.settlement.repository.InsuranceClaimRepository;
 import com.caremate.settlement.service.port.PolicyAccumulatorPort;
@@ -68,6 +73,9 @@ public class ClaimPackageService {
     private final ApplicationEventPublisher eventPublisher;
     private final AuditService auditService;
 
+    private final RepairOrderRepository repairOrderRepository;
+    private final RepairShopRepository repairShopRepository;
+
     /**
      * 청구하기(=패키지 다운로드).
      * @return 다운로드할 zip 바이트 (항상 반환)
@@ -95,6 +103,18 @@ public class ClaimPackageService {
 
             // 1) 상태전이: PAYMENT_COMPLETED → CLAIM_REQUESTED
             repairOrderClaimPort.markClaimRequested(repairOrderId);
+
+            RepairOrder order = repairOrderRepository.findById(repairOrderId)
+                    .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+
+            RepairShop shop = repairShopRepository.findById(order.getRepairShopId())
+                    .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+
+            eventPublisher.publishEvent(new ClaimRequestedEvent(
+                    shop.getMemberId(),
+                    order.getId(),
+                    order.getOrderNo()
+            ));
 
             // 2) 패키지 생성 (여기서 에러 나면 1번도 롤백)
             byte[] zip = packageGenerator.generateZip(mapToInput(repairOrderId, ctx));
