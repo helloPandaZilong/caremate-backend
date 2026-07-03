@@ -19,7 +19,7 @@ public class RepairOrderCreateRequest {
     private Long repairShopId;
 
     @NotNull
-    @Size(min = 5, max = 2000)
+    @Size(min = 1, max = 2000)
     private String damageDescription;
 
     @NotNull
