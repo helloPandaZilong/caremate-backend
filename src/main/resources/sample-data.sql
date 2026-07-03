@@ -86,18 +86,18 @@ VALUES
 
 -- ──────────────────────────────────────────────────────────────────
 -- 4. 회원 보험 가입 내역
---   insurance_product id: 1=KT, 2=SKT, 3=현대카드, 4=하나카드
+--   insurance_product id:  1=KT파손, 2=KT일반, 3=SKT, 4=LGU+일반, 5=LGU+고급, 6=현대카드(HD), 7=하나카드(HC)
 -- ──────────────────────────────────────────────────────────────────
 INSERT INTO member_insurance_policies
   (id, member_id, insurance_product_id, provider_type, policy_number,
    start_date, end_date, annual_claim_count, annual_claimed_amount, status, created_at, updated_at)
 VALUES
-  (1, 100, 2, 'TELECOM', 'SKT-20260101-0100', '2026-01-01', '2026-12-31', 0,      0, 'ACTIVE',  NOW(), NOW()),
+  (1, 100, 3, 'TELECOM', 'SKT-20260101-0100', '2026-01-01', '2026-12-31', 0,      0, 'ACTIVE',  NOW(), NOW()),
   (2, 101, 1, 'TELECOM', 'KT-20260315-0101',  '2026-03-15', '2027-03-14', 1, 150000, 'ACTIVE',  NOW(), NOW()),
-  (3, 102, 3, 'CARD',    'HD-20250501-0102',  '2025-05-01', '2026-05-01', 1,  70000, 'EXPIRED', NOW(), NOW()),
+  (3, 102, 6, 'CARD',    'HD-20250501-0102',  '2025-05-01', '2026-05-01', 1,  70000, 'EXPIRED', NOW(), NOW()),
   -- test@test.com(홍길동) 테스트용 보험 2개 — FLOW 주문의 insurance_snapshot에서 참조
   (4, 104, 1, 'TELECOM', 'KT-20260101-0104',  '2026-01-01', '2026-12-31', 1, 112500, 'ACTIVE',  NOW(), NOW()),
-  (5, 104, 4, 'CARD',    'HC-20260101-0104',  '2026-01-01', '2026-12-31', 1,   7500, 'ACTIVE',  NOW(), NOW());
+  (5, 104, 7, 'CARD',    'HC-20260101-0104',  '2026-01-01', '2026-12-31', 1,   7500, 'ACTIVE',  NOW(), NOW());
 
 -- ──────────────────────────────────────────────────────────────────
 -- 5. 수리 주문
@@ -111,7 +111,7 @@ VALUES
 --   1005: PAYMENT_COMPLETED → 보험 청구 테스트 대상 (더미 결제 포함)
 --   1006: CLAIM_COMPLETED   → 완결 참조 데이터       (더미 결제 포함)
 -- ──────────────────────────────────────────────────────────────────
-SET @snap_flow = '[{"policyId":4,"providerType":"TELECOM","providerName":"KT","claimOrder":1,"coveragePerIncident":700000,"annualLimit":700000,"annualClaimLimit":3,"selfPayType":"RATE","selfPayAmount":0,"selfPayRate":25.00,"minSelfPayAmount":30000,"claimChannelType":"WEBSITE","claimChannelValue":"https://www.ktphoneins.com"},{"policyId":5,"providerType":"CARD","providerName":"하나카드","claimOrder":2,"coveragePerIncident":100000,"annualLimit":100000,"annualClaimLimit":2,"selfPayType":"FIXED","selfPayAmount":30000,"selfPayRate":0.00,"minSelfPayAmount":0,"claimChannelType":"KAKAO","claimChannelValue":"하나카드 폰케어 청구챗봇"}]';
+SET @snap_flow = '[{"policyId":4,"providerType":"TELECOM","providerName":"KT","claimOrder":1,"coveragePerIncident":800000,"annualLimit":800000,"annualClaimLimit":3,"selfPayType":"RATE","selfPayAmount":0,"selfPayRate":25.00,"minSelfPayAmount":30000,"claimChannelType":"WEBSITE","claimChannelValue":"https://www.ktphoneins.com"},{"policyId":5,"providerType":"CARD","providerName":"하나카드","claimOrder":2,"coveragePerIncident":100000,"annualLimit":100000,"annualClaimLimit":2,"selfPayType":"FIXED","selfPayAmount":30000,"selfPayRate":0.00,"minSelfPayAmount":0,"claimChannelType":"KAKAO","claimChannelValue":"https://pf.kakao.com/_rxepcj"}]';
 
 INSERT INTO repair_orders
   (id, member_id, repair_shop_id, order_no, damage_description, reserved_visit_at,
@@ -121,21 +121,21 @@ VALUES
   (1001, 100, 10, 'ORD-20260629-001',
    '액정 파손으로 터치 완전 불가, 액정에 검은 얼룩 다수',
    '2026-06-15 10:00:00',
-   '[{"productId":2,"productName":"T 올케어플러스6","coveragePerIncident":700000}]',
+   '[{"productId":2,"productName":"T 올케어플러스6(파손형)","coveragePerIncident":800000}]',
    'PAYMENT_COMPLETED', NULL,
    '2026-06-14 09:00:00', '2026-06-28 10:00:00'),
 
   (1002, 101, 10, 'ORD-20260629-002',
    '배터리 부풀음으로 인한 충전 불가 및 기기 과열',
    '2026-06-20 14:00:00',
-   '[{"productId":1,"productName":"KT 365 폰케어 2025","coveragePerIncident":800000}]',
+   '[{"productId":1,"productName":"KT 365 폰케어(파손형)","coveragePerIncident":800000}]',
    'CLAIM_COMPLETED', NULL,
    '2026-06-19 08:00:00', '2026-06-27 09:00:00'),
 
   (1003, 102, 10, 'ORD-20260629-003',
    '후면 카메라 렌즈 파손, 사진 촬영 불가',
    '2026-06-25 11:00:00',
-   '[{"productId":3,"productName":"현대카드 폰케어팩","coveragePerIncident":100000}]',
+   '[{"productId":6,"productName":"현대카드 폰케어팩","coveragePerIncident":100000}]',
    'CLAIM_COMPLETED', NULL,
    '2026-06-24 07:00:00', '2026-06-26 09:30:00'),
 
@@ -241,7 +241,7 @@ VALUES
 -- ──────────────────────────────────────────────────────────────────
 -- 10. 정산 엔진 실행 이력
 -- ──────────────────────────────────────────────────────────────────
-SET @in1001 = '{"repairOrderId":1001,"memberId":100,"totalPaidAmount":350000,"paymentMethod":"PG","insuranceClaims":[{"policyId":1,"providerName":"SK텔레콤","expectedAmount":280000,"selfPayRate":0.25}]}';
+SET @in1001 = '{"repairOrderId":1001,"memberId":100,"totalPaidAmount":350000,"paymentMethod":"PG","insuranceClaims":[{"policyId":1,"providerName":"SKT","expectedAmount":280000,"selfPayRate":0.25}]}';
 SET @in1002 = '{"repairOrderId":1002,"memberId":101,"totalPaidAmount":180000,"paymentMethod":"PG","insuranceClaims":[{"policyId":2,"providerName":"KT","expectedAmount":150000,"selfPayRate":0.25}]}';
 SET @in1003 = '{"repairOrderId":1003,"memberId":102,"totalPaidAmount":80000,"paymentMethod":"PG","insuranceClaims":[{"policyId":3,"providerName":"현대카드","expectedAmount":70000,"selfPayFixed":30000}]}';
 SET @in1005 = '{"repairOrderId":1005,"memberId":104,"totalPaidAmount":300000,"paymentMethod":"PG","insuranceClaims":[{"policyId":4,"providerName":"KT","expectedAmount":225000,"selfPayRate":0.25},{"policyId":5,"providerName":"하나카드","expectedAmount":45000,"selfPayFixed":30000}]}';

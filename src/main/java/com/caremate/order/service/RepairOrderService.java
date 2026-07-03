@@ -7,6 +7,7 @@ import com.caremate.insurance.service.InsuranceSnapshotBuilder;
 import com.caremate.order.dto.RepairOrderCreateRequest;
 import com.caremate.order.dto.RepairOrderResponse;
 import com.caremate.order.dto.RepairOrderSummaryResponse;
+import com.caremate.order.dto.ReservationCountResponse;
 import com.caremate.order.dto.StatusHistoryResponse;
 import com.caremate.order.entity.OrderImage;
 import com.caremate.order.entity.OrderStatus;
@@ -29,8 +30,10 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -38,6 +41,15 @@ import java.util.stream.Collectors;
 public class RepairOrderService {
 
     private static final DateTimeFormatter PATH_FMT = DateTimeFormatter.ofPattern("yyyy/MM");
+
+    /**
+     * 예약 인원 집계 대상 상태 — 수리점이 수락(ACCEPTED)한 이후 상태만 확정된 예약으로 카운트.
+     * RECEIVED(수락 전 접수 대기)와 취소/거절/노쇼는 실제 방문으로 이어지지 않아 제외.
+     */
+    private static final Set<OrderStatus> RESERVATION_COUNT_INCLUDED_STATUSES = EnumSet.of(
+            OrderStatus.ACCEPTED, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_IMPOSSIBLE,
+            OrderStatus.REPAIR_DONE, OrderStatus.PAYMENT_COMPLETED, OrderStatus.CLAIM_REQUESTED,
+            OrderStatus.CLAIM_COMPLETED, OrderStatus.RECEIPT_UPLOADED);
 
     private final RepairOrderRepository repairOrderRepository;
     private final OrderImageRepository orderImageRepository;
@@ -158,6 +170,18 @@ public class RepairOrderService {
                 .changedBy(memberId)
                 .note("고객 취소")
                 .build());
+    }
+
+    /**
+     * A/S 접수 시 예약 시간 선택 화면에서 사용 — 특정 수리점, 특정 방문 일시에
+     * 이미 접수된(취소/거절/노쇼 제외) 예약 인원 수를 조회한다.
+     */
+    @Transactional(readOnly = true)
+    public ReservationCountResponse countReservations(Long repairShopId, LocalDateTime reservedVisitAt) {
+        repairShopService.getActiveShopOrThrow(repairShopId);
+        long count = repairOrderRepository.countByRepairShopIdAndReservedVisitAtAndStatusIn(
+                repairShopId, reservedVisitAt, RESERVATION_COUNT_INCLUDED_STATUSES);
+        return new ReservationCountResponse(repairShopId, reservedVisitAt, count);
     }
 
     @Transactional(readOnly = true)
