@@ -76,9 +76,29 @@ public class NotificationMessageTemplate {
             return e.settlementMonth() + " 월간 매출 정산 리포트가 생성되었습니다. "
                     + "건수 " + e.orderCount() + "건, 총액 " + money(e.totalPaymentAmount()) + "원";
         }
+        if (event instanceof BatchFailedEvent e) {
+            return e.settlementMonth() + " 월말 정산 배치가 실패했습니다. "
+                    + "사유: " + safe(e.reason());
+        }
+        if (event instanceof ShopSignupRequestedEvent e) {
+            return "신규 수리점 가입 요청이 있습니다. "
+                    + "수리점명: " + safe(e.shopName())
+                    + ", 사업자번호: " + safe(e.businessNumber());
+        }
         if (event instanceof ShopApprovedNotificationEvent) {
             // 수리점 승인 알림 — 수리점 담당자에게 발송, 주문 정보 없음
             return "수리점 가입 신청이 승인되었습니다. 이제 CareMate 파트너로 서비스를 이용하실 수 있습니다.";
+        }
+        if (event instanceof FeeChargeRequestedEvent e) {
+            return e.settlementMonth() + " 수수료 납부 요청이 도착했습니다. "
+                    + "청구 금액: " + money(e.feeAmount()) + "원, "
+                    + "납부 기한: " + safe(e.dueDate());
+        }
+
+        if (event instanceof FeePaymentDueSoonEvent e) {
+            return e.settlementMonth() + " 수수료 납부 마감이 하루 남았습니다. "
+                    + "청구 금액: " + money(e.feeAmount()) + "원, "
+                    + "납부 기한: " + safe(e.dueDate());
         }
         return event.type().name();
     }

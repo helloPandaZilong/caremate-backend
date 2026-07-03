@@ -56,15 +56,24 @@ public class MonthlySettlement {
     @Column(name = "due_date", length = 10)
     private String dueDate;
 
+    // 납부 마감 하루 전 알림 발송 시각
+    @Column(name = "due_reminded_at")
+    private LocalDateTime dueRemindedAt;
+
     public enum BillingStatus { PENDING, NOTIFIED, PAID, OVERDUE }
 
-    public void markNotified() {
+    public void markNotified(String dueDate) {
         this.billingStatus = BillingStatus.NOTIFIED;
         this.notifiedAt = LocalDateTime.now();
+        this.dueDate = dueDate;
     }
 
     public void updateDueDate(String dueDate) {
         this.dueDate = dueDate;
+    }
+
+    public void markDueReminded() {
+        this.dueRemindedAt = LocalDateTime.now();
     }
 
     @Builder

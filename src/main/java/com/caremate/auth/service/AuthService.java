@@ -9,9 +9,12 @@ import com.caremate.global.security.JwtTokenProvider;
 import com.caremate.member.entity.Member;
 import com.caremate.member.repository.MemberRepository;
 import com.caremate.member.support.ShopProfile;
+import com.caremate.notification.event.ShopSignupRequestedEvent;
+import com.caremate.notification.service.AdminMemberProvider;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +27,8 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class AuthService {
 
+    private final AdminMemberProvider adminMemberProvider;
+    private final ApplicationEventPublisher eventPublisher;
     private final MemberRepository memberRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtTokenProvider jwtTokenProvider;
@@ -67,6 +72,16 @@ public class AuthService {
                         req.getLongitude(),
                         req.getPhone()
                 ));
+        adminMemberProvider.findActiveAdminMemberIds()
+                .forEach(adminId -> eventPublisher.publishEvent(
+                        new ShopSignupRequestedEvent(
+                                adminId,
+                                member.getId(),
+                                req.getShopName(),
+                                req.getBusinessNumber()
+                        )
+                ));
+
         return new ShopSignupResponse(member.getId(), member.getStatus().name());
     }
 
