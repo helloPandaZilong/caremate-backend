@@ -19,6 +19,7 @@ public enum NotificationType {
     ESTIMATED_CLAIM_NOTICE,
 
     // 청구
+    CLAIM_REQUESTED, // 청구 요청 알람 - 수리점 수신
     CLAIM_DISPATCH_SUCCESS,
     CLAIM_DISPATCH_FAILED,
 
