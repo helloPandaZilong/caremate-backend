@@ -55,6 +55,9 @@ public class RepairShop {
     @Column(name = "review_count", nullable = false)
     private Integer reviewCount;
 
+    @Column(name = "fee_rate", nullable = false, columnDefinition = "INT NOT NULL DEFAULT 10")
+    private int feeRate = 10;
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 

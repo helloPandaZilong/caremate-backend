@@ -33,9 +33,10 @@ DELETE FROM insurance_claims        WHERE payment_id IN (SELECT id FROM (SELECT 
 DELETE FROM payments                WHERE repair_order_id IN (SELECT id FROM (SELECT id FROM repair_orders WHERE repair_shop_id IN (10, 11)) t);
 DELETE FROM repair_orders           WHERE repair_shop_id IN (10, 11);
 DELETE FROM member_insurance_policies WHERE member_id IN (100, 101, 102, 104);
+DELETE FROM monthly_settlements    WHERE repair_shop_id IN (11, 12, 13, 14, 15) AND settlement_month = '2026-06';
 DELETE FROM shop_operating_hours   WHERE repair_shop_id IN (10, 11);
-DELETE FROM repair_shops           WHERE id IN (10, 11);
-DELETE FROM members                WHERE id IN (100, 101, 102, 103, 104, 105);
+DELETE FROM repair_shops           WHERE id IN (10, 11, 12, 13, 14, 15);
+DELETE FROM members                WHERE id IN (100, 101, 102, 103, 104, 105, 106, 107, 108, 109);
 
 -- BCrypt("1234qwer!", rounds=10) — 백엔드 실행 없이 독립 실행 가능
 SET @pw = '$2b$10$u2RslEQ3UgDygXMBlfHjrOXOYW6wn2RDpB3h1PdsDCjW4e.EU1ADS';
@@ -312,5 +313,61 @@ SELECT '' AS '';
 SELECT '=== 플로우 테스트 주문 확인 ===' AS '';
 SELECT ro.order_no, ro.status, ro.damage_description
 FROM repair_orders ro WHERE ro.id IN (1004, 1005, 1006) ORDER BY ro.id;
+
+-- ──────────────────────────────────────────────────────────────────
+-- 11. 수수료 청구 관리 테스트 데이터 (2026-06)
+--   ※ repair_shops.fee_rate 컬럼은 ddl-auto:update 또는 ALTER로 추가되어야 합니다.
+--     (백엔드를 한 번 실행하면 자동 추가, DEFAULT 10)
+--   ※ shop5@test.com(ID=103, repair_shop_id=10)은 기존 데이터에 있으므로
+--     shop6@test.com을 OVERDUE 테스트 계정으로 사용합니다.
+-- ──────────────────────────────────────────────────────────────────
+
+-- 신규 수리점 회원 4개 (REPAIR_SHOP)
+INSERT INTO members (id, email, password, name, phone, role, status, provider, social_id, created_at, updated_at)
+VALUES
+  (106, 'shop2@test.com', @pw, '김민준', '010-1111-2222', 'REPAIR_SHOP', 'ACTIVE', 'local', NULL, NOW(), NOW()),
+  (107, 'shop3@test.com', @pw, '이서연', '010-2222-3333', 'REPAIR_SHOP', 'ACTIVE', 'local', NULL, NOW(), NOW()),
+  (108, 'shop4@test.com', @pw, '박지훈', '010-3333-4444', 'REPAIR_SHOP', 'ACTIVE', 'local', NULL, NOW(), NOW()),
+  (109, 'shop6@test.com', @pw, '최유진', '010-4444-5555', 'REPAIR_SHOP', 'ACTIVE', 'local', NULL, NOW(), NOW());
+
+-- 신규 수리점 4개 (fee_rate: 기본 10, 12, 8, 15)
+INSERT INTO repair_shops (id, member_id, business_number, shop_name, address, latitude, longitude, phone, status, updated_at)
+VALUES
+  (12, 106, '123-45-67891', '강남스마트수리',  '서울 강남구 테헤란로 123',    37.5012750, 127.0396029, '010-1111-2222', 'ACTIVE', NOW()),
+  (13, 107, '123-45-67892', '서울폰닥터',      '서울 마포구 홍익로 45',        37.5546787, 126.9241985, '010-2222-3333', 'ACTIVE', NOW()),
+  (14, 108, '123-45-67893', '마포핸드폰수리',  '서울 마포구 월드컵북로 60',    37.5694891, 126.9019088, '010-3333-4444', 'ACTIVE', NOW()),
+  (15, 109, '123-45-67894', '홍대빠른수리',    '서울 마포구 어울마당로 65',    37.5547826, 126.9224440, '010-4444-5555', 'ACTIVE', NOW());
+
+-- 각 수리점별 수수료율 설정 (fee_rate 컬럼이 존재할 때 적용)
+UPDATE repair_shops SET fee_rate = 10 WHERE id = 12;
+UPDATE repair_shops SET fee_rate = 12 WHERE id = 13;
+UPDATE repair_shops SET fee_rate =  8 WHERE id = 14;
+UPDATE repair_shops SET fee_rate = 15 WHERE id = 15;
+
+-- 2026-06 월별 정산 및 수수료 청구 현황 (5개 수리점)
+INSERT INTO monthly_settlements
+  (repair_shop_id, settlement_month, total_payment_amount, order_count, total_expected_refund_amount,
+   billing_status, notified_at, created_at)
+VALUES
+  -- shop@test.com  → 케어메이트 풍동점  (PENDING  — 미발송)
+  (11, '2026-06', 2300000,  5, 0, 'PENDING',  NULL,                                  DATE_SUB(NOW(), INTERVAL 1 MONTH)),
+  -- shop2@test.com → 강남스마트수리    (PENDING  — 미발송)
+  (12, '2026-06', 3500000,  7, 0, 'PENDING',  NULL,                                  DATE_SUB(NOW(), INTERVAL 1 MONTH)),
+  -- shop3@test.com → 서울폰닥터        (NOTIFIED — 청구 발송됨)
+  (13, '2026-06', 1800000,  4, 0, 'NOTIFIED', DATE_SUB(NOW(), INTERVAL  7 DAY),      DATE_SUB(NOW(), INTERVAL 1 MONTH)),
+  -- shop4@test.com → 마포핸드폰수리    (PAID     — 납부 완료)
+  (14, '2026-06', 5200000, 10, 0, 'PAID',     DATE_SUB(NOW(), INTERVAL 14 DAY),      DATE_SUB(NOW(), INTERVAL 1 MONTH)),
+  -- shop6@test.com → 홍대빠른수리      (OVERDUE  — 연체)
+  (15, '2026-06',  900000,  2, 0, 'OVERDUE',  DATE_SUB(NOW(), INTERVAL 21 DAY),      DATE_SUB(NOW(), INTERVAL 1 MONTH));
+
+SELECT '' AS '';
+SELECT '=== 수수료 청구 테스트 데이터 확인 ===' AS '';
+SELECT rs.id AS shop_id, rs.shop_name, rs.fee_rate,
+       ms.settlement_month, ms.total_payment_amount, ms.order_count,
+       ms.billing_status, ms.notified_at
+FROM monthly_settlements ms
+JOIN repair_shops rs ON rs.id = ms.repair_shop_id
+WHERE ms.settlement_month = '2026-06'
+ORDER BY ms.repair_shop_id;
 
 COMMIT;
