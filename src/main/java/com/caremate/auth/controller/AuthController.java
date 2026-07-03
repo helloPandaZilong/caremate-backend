@@ -5,17 +5,21 @@ import com.caremate.auth.service.AuthService;
 import com.caremate.global.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
 import java.util.Map;
 
+@Validated
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -44,7 +48,8 @@ public class AuthController {
 
     // 이메일 중복 체크 API
     @GetMapping("/check-email")
-    public ApiResponse<Map<String, Boolean>> checkEmail(@RequestParam String email) {
+    public ApiResponse<Map<String, Boolean>> checkEmail(
+            @RequestParam @NotBlank @Email String email) {
         boolean isDuplicated = authService.isEmailDuplicated(email);
         return ApiResponse.success(Map.of("isDuplicated", isDuplicated));
     }

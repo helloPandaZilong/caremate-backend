@@ -34,9 +34,14 @@ public class RefreshTokenService {
     // 로그아웃된 엑세스 토큰 블랙리스트에 등록
     public void blacklistAccessToken(String accessToken) {
         if (accessToken == null || accessToken.isBlank()) return;
-        long ttl = jwtTokenProvider.getRemainingMillis(accessToken);
-        if(ttl > 0 ){
-            redis.opsForValue().set(JwtAuthFilter.BLACKLIST_PREFIX + accessToken, "logout", Duration.ofMillis(ttl));
+        try {
+            long ttl = jwtTokenProvider.getRemainingMillis(accessToken);
+            if (ttl > 0) {
+                redis.opsForValue().set(JwtAuthFilter.BLACKLIST_PREFIX + accessToken, "logout", Duration.ofMillis(ttl));
+            }
+            // ttl <= 0: 이미 만료된 토큰은 재사용 불가이므로 블랙리스트 불필요
+        } catch (Exception e) {
+            // ExpiredJwtException 등 — 이미 만료된 토큰은 블랙리스트 불필요, 로그아웃은 계속 진행
         }
     }
 }
