@@ -6,6 +6,7 @@ import com.caremate.claim.repository.ClaimPackageLogRepository;
 import com.caremate.claim.service.port.RepairOrderClaimPort;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
+import com.caremate.notification.service.AdminMemberProvider;
 import com.caremate.notification.event.ClaimDispatchFailedEvent;
 import com.caremate.notification.event.ClaimDispatchSuccessEvent;
 import com.caremate.notification.event.ClaimRequestedEvent;
@@ -75,6 +76,8 @@ public class ClaimPackageService {
 
     private final RepairOrderRepository repairOrderRepository;
     private final RepairShopRepository repairShopRepository;
+
+    private final AdminMemberProvider adminMemberProvider;
 
     /**
      * 청구하기(=패키지 다운로드).
@@ -154,6 +157,15 @@ public class ClaimPackageService {
             log.error("[청구 패키지 생성 실패] orderId={}", repairOrderId, e);
             eventPublisher.publishEvent(new ClaimDispatchFailedEvent(
                     ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage()));
+            adminMemberProvider.findActiveAdminMemberIds()
+                    .forEach(adminId -> eventPublisher.publishEvent(
+                            new ClaimDispatchFailedEvent(
+                                    adminId,
+                                    repairOrderId,
+                                    ctx.orderNo(),
+                                    e.getMessage()
+                            )
+                    ));
             throw new BusinessException(ErrorCode.PACKAGE_GENERATION_FAILED, "서류 생성 중 오류 발생"); // 트랜잭션 롤백 실행
         }
     }
@@ -223,6 +235,15 @@ public class ClaimPackageService {
             log.error("[재시도 실패] orderId={} error={}", repairOrderId, e.getMessage());
             eventPublisher.publishEvent(new ClaimDispatchFailedEvent(
                     ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage()));
+            adminMemberProvider.findActiveAdminMemberIds()
+                    .forEach(adminId -> eventPublisher.publishEvent(
+                            new ClaimDispatchFailedEvent(
+                                    adminId,
+                                    repairOrderId,
+                                    ctx.orderNo(),
+                                    e.getMessage()
+                            )
+                    ));
             throw e; // 호출자(ClaimRetryService)가 건별로 catch
         }
     }
