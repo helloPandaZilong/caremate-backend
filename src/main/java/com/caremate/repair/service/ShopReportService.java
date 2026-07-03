@@ -16,7 +16,7 @@ import com.caremate.repair.dto.GetReportResponse;
 import com.caremate.repair.dto.SaveReportRequest;
 import com.caremate.repair.entity.RepairReport;
 import com.caremate.repair.repository.RepairReportRepository;
-import com.caremate.order.repository.OrderStatusHistoryRepository
+import com.caremate.order.repository.OrderStatusHistoryRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import com.openhtmltopdf.extend.FSSupplier;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
