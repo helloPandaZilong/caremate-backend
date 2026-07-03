@@ -64,7 +64,7 @@ public class NotificationMessageTemplate {
             String detail = e.claims() == null || e.claims().isEmpty()
                     ? ""
                     : " (" + e.claims().stream()
-                    .map(c -> c.providerName() + " " + money(c.expectedAmount()) + "원")
+                    .map(c -> claimName(c.providerName(), c.providerType()) + " " + money(c.expectedAmount()) + "원")
                     .collect(Collectors.joining(", ")) + ")";
             return "예상 환급액은 총 " + money(e.expectedRefundAmount()) + "원입니다." + detail;
         }
@@ -116,4 +116,15 @@ public class NotificationMessageTemplate {
     private String safe(String text) {
         return text == null || text.isBlank() ? "미기재" : text;
     }
+
+    private String claimName(String providerName, String providerType) {
+        if (providerName != null && !providerName.isBlank()) {
+            return providerName;
+        }
+        if (providerType != null && !providerType.isBlank()) {
+            return providerType;
+        }
+        return "보험";
+    }
+
 }
