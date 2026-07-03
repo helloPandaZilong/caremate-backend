@@ -23,6 +23,7 @@ public enum NotificationType {
 
     // 월말 배치
     BATCH_COMPLETED,
+    BATCH_FAILED,
 
     // 수리점 가입 심사
     SHOP_SIGNUP_REQUESTED, // 신규 수리점 가입 요청 - 관리자 수신

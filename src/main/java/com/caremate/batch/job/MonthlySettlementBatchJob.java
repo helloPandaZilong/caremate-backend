@@ -2,6 +2,8 @@ package com.caremate.batch.job;
 
 import com.caremate.batch.entity.BatchExecutionLog;
 import com.caremate.batch.repository.BatchExecutionLogRepository;
+import com.caremate.notification.event.BatchFailedEvent;
+import com.caremate.notification.service.AdminMemberProvider;
 import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.repository.RepairOrderRepository;
 import com.caremate.payment.entity.Payment;
@@ -10,12 +12,14 @@ import com.caremate.settlement.entity.InsuranceClaim;
 import com.caremate.settlement.repository.InsuranceClaimRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -25,6 +29,8 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class MonthlySettlementBatchJob {
 
+    private final AdminMemberProvider adminMemberProvider;
+    private final ApplicationEventPublisher eventPublisher;
     private final PaymentRepository paymentRepository;
     private final RepairOrderRepository repairOrderRepository;
     private final BatchExecutionLogRepository batchExecutionLogRepository;
@@ -62,6 +68,7 @@ public class MonthlySettlementBatchJob {
         int successCount = 0;
         int failCount = 0;
         long totalAmount = 0L;
+        List<String> failedReasons = new ArrayList<>();
 
         try {
             // 2. 당월 PAYMENT_COMPLETED 결제 목록 조회
@@ -116,7 +123,12 @@ public class MonthlySettlementBatchJob {
                 } catch (Exception e) {
                     log.error("[월말 배치] 수리점 Step 실패 — repairShopId={}, error={}",
                             repairShopId, e.getMessage());
+
                     failCount++;
+
+                    failedReasons.add(
+                            "repairShopId=" + repairShopId + ", reason=" + e.getMessage()
+                    );
                 }
             }
 
@@ -129,11 +141,28 @@ public class MonthlySettlementBatchJob {
             log.info("[월말 배치] 완료 — settlementMonth={}, success={}, fail={}, total={}",
                     settlementMonth, successCount, failCount, totalAmount);
 
+            // 8. 실패/부분실패 시 관리자 알림
+            if (!"SUCCESS".equals(status)) {
+                String reason = failedReasons.isEmpty()
+                        ? "월말 정산 배치 처리 중 실패가 발생했습니다."
+                        : String.join(" / ", failedReasons);
+
+                notifyBatchFailed(settlementMonth, status, reason);
+            }
+
         } catch (Exception e) {
             log.error("[월말 배치] 전체 실패 — settlementMonth={}, error={}",
                     settlementMonth, e.getMessage());
+
             saveBatchLog(settlementMonth, executedAt, targetShopCount,
                     successCount, failCount, totalAmount, "FAILED");
+
+            notifyBatchFailed(
+                    settlementMonth,
+                    "FAILED",
+                    "전체 배치 실패: " + e.getMessage()
+            );
+
             throw e;
         }
     }
@@ -153,4 +182,27 @@ public class MonthlySettlementBatchJob {
                         .build()
         );
     }
+
+    private void notifyBatchFailed(String settlementMonth, String status, String reason) {
+        try {
+            String messageReason = "[" + status + "] " + reason;
+
+            adminMemberProvider.findActiveAdminMemberIds()
+                    .forEach(adminId -> eventPublisher.publishEvent(
+                            new BatchFailedEvent(
+                                    adminId,
+                                    settlementMonth,
+                                    messageReason
+                            )
+                    ));
+
+            log.info("[월말 배치] 실패 알림 발행 완료 — settlementMonth={}, status={}",
+                    settlementMonth, status);
+
+        } catch (Exception notificationError) {
+            log.error("[월말 배치] 실패 알림 발행 실패 — settlementMonth={}, error={}",
+                    settlementMonth, notificationError.getMessage());
+        }
+    }
+
 }
