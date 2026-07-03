@@ -76,6 +76,11 @@ public class NotificationMessageTemplate {
             return e.settlementMonth() + " 월간 매출 정산 리포트가 생성되었습니다. "
                     + "건수 " + e.orderCount() + "건, 총액 " + money(e.totalPaymentAmount()) + "원";
         }
+        if (event instanceof ShopSignupRequestedEvent e) {
+            return "신규 수리점 가입 요청이 있습니다. "
+                    + "수리점명: " + safe(e.shopName())
+                    + ", 사업자번호: " + safe(e.businessNumber());
+        }
         if (event instanceof ShopApprovedNotificationEvent) {
             // 수리점 승인 알림 — 수리점 담당자에게 발송, 주문 정보 없음
             return "수리점 가입 신청이 승인되었습니다. 이제 CareMate 파트너로 서비스를 이용하실 수 있습니다.";
