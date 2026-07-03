@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface PaymentIntegrityLogRepository extends MongoRepository<PaymentIntegrityLog, String> {
@@ -21,4 +22,7 @@ public interface PaymentIntegrityLogRepository extends MongoRepository<PaymentIn
 
     // 상태별(미검증/정상/위변조 의심) 갯수 조회
     long countByStatus(IntegrityStatus status);
+
+    // 대시보드 — 이상 징후 최신 3건 (결제 무결성 위반)
+    List<PaymentIntegrityLog> findTop3ByStatusOrderByVerifiedAtDesc(IntegrityStatus status);
 }
