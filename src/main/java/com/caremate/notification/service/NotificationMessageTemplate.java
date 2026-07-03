@@ -85,6 +85,17 @@ public class NotificationMessageTemplate {
             // 수리점 승인 알림 — 수리점 담당자에게 발송, 주문 정보 없음
             return "수리점 가입 신청이 승인되었습니다. 이제 CareMate 파트너로 서비스를 이용하실 수 있습니다.";
         }
+        if (event instanceof FeeChargeRequestedEvent e) {
+            return e.settlementMonth() + " 수수료 납부 요청이 도착했습니다. "
+                    + "청구 금액: " + money(e.feeAmount()) + "원, "
+                    + "납부 기한: " + safe(e.dueDate());
+        }
+
+        if (event instanceof FeePaymentDueSoonEvent e) {
+            return e.settlementMonth() + " 수수료 납부 마감이 하루 남았습니다. "
+                    + "청구 금액: " + money(e.feeAmount()) + "원, "
+                    + "납부 기한: " + safe(e.dueDate());
+        }
         return event.type().name();
     }
 

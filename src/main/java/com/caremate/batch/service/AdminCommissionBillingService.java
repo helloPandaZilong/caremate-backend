@@ -6,9 +6,11 @@ import com.caremate.batch.entity.MonthlySettlement;
 import com.caremate.batch.repository.MonthlySettlementRepository;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
+import com.caremate.notification.event.FeeChargeRequestedEvent;
 import com.caremate.shop.entity.RepairShop;
 import com.caremate.shop.repository.RepairShopRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,6 +29,7 @@ public class AdminCommissionBillingService {
 
     private final MonthlySettlementRepository monthlySettlementRepository;
     private final RepairShopRepository repairShopRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     /** 특정 연월 수수료 청구 현황 페이징 조회 */
     @Transactional(readOnly = true)
@@ -70,9 +73,25 @@ public class AdminCommissionBillingService {
         MonthlySettlement settlement = monthlySettlementRepository.findById(settlementId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
                         "정산 정보를 찾을 수 없습니다."));
-        settlement.markNotified();
 
-        RepairShop shop = repairShopRepository.findById(settlement.getRepairShopId()).orElse(null);
+        RepairShop shop = repairShopRepository.findById(settlement.getRepairShopId())
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
+                        "수리점을 찾을 수 없습니다."));
+
+        int rate = shop.getFeeRate();
+        long feeAmount = settlement.getTotalPaymentAmount() * rate / 100;
+        String dueDate = resolveDueDate(settlement);
+
+        settlement.markNotified(dueDate);
+
+        eventPublisher.publishEvent(new FeeChargeRequestedEvent(
+                shop.getMemberId(),
+                settlement.getId(),
+                settlement.getSettlementMonth(),
+                feeAmount,
+                dueDate
+        ));
+
         return toResponse(settlement, shop);
     }
 
@@ -88,7 +107,26 @@ public class AdminCommissionBillingService {
                 .stream()
                 .collect(Collectors.toMap(RepairShop::getId, r -> r));
 
-        pending.forEach(MonthlySettlement::markNotified);
+        pending.forEach(settlement -> {
+            RepairShop shop = shopMap.get(settlement.getRepairShopId());
+            if (shop == null) {
+                return;
+            }
+
+            int rate = shop.getFeeRate();
+            long feeAmount = settlement.getTotalPaymentAmount() * rate / 100;
+            String dueDate = resolveDueDate(settlement);
+
+            settlement.markNotified(dueDate);
+
+            eventPublisher.publishEvent(new FeeChargeRequestedEvent(
+                    shop.getMemberId(),
+                    settlement.getId(),
+                    settlement.getSettlementMonth(),
+                    feeAmount,
+                    dueDate
+            ));
+        });
 
         return pending.stream()
                 .map(s -> toResponse(s, shopMap.get(s.getRepairShopId())))
@@ -124,7 +162,7 @@ public class AdminCommissionBillingService {
         int rate = shop != null ? shop.getFeeRate() : 10;
         long feeAmount = s.getTotalPaymentAmount() * rate / 100;
         // 저장된 납부 기한이 있으면 우선 사용, 없으면 익월 5일로 계산
-        String dueDate = s.getDueDate() != null ? s.getDueDate() : computeDueDate(s.getSettlementMonth());
+        String dueDate = resolveDueDate(s);
         String notifiedAt = s.getNotifiedAt() != null
                 ? s.getNotifiedAt().format(NOTIFY_FMT) : null;
 
@@ -149,5 +187,11 @@ public class AdminCommissionBillingService {
                 .plusMonths(1)
                 .atDay(5)
                 .format(DateTimeFormatter.ISO_LOCAL_DATE);
+    }
+
+    private String resolveDueDate(MonthlySettlement settlement) {
+        return settlement.getDueDate() != null && !settlement.getDueDate().isBlank()
+                ? settlement.getDueDate()
+                : computeDueDate(settlement.getSettlementMonth());
     }
 }
