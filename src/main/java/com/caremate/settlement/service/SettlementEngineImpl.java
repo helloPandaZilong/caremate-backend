@@ -2,6 +2,8 @@ package com.caremate.settlement.service;
 
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
+import com.caremate.insurance.repository.InsuranceProductRepository;
+import com.caremate.insurance.repository.MemberInsurancePolicyRepository;
 import com.caremate.notification.event.EstimatedClaimNoticeEvent;
 import com.caremate.settlement.dto.CalculationResult;
 import com.caremate.settlement.dto.InsuranceSnapshotItem;
@@ -56,6 +58,9 @@ public class SettlementEngineImpl implements SettlementEngine {
 
     private final InsuranceClaimRepository claimRepository;
     private final SettlementEngineLogRepository engineLogRepository;
+
+    private final MemberInsurancePolicyRepository memberInsurancePolicyRepository;
+    private final InsuranceProductRepository insuranceProductRepository;
 
     private final ObjectMapper objectMapper;
 
@@ -122,7 +127,7 @@ public class SettlementEngineImpl implements SettlementEngine {
             //      입력에서 memberId·orderNo 를 가져와 수신자/표시 정보로 사용.
             List<EstimatedClaimNoticeEvent.ClaimAmount> claimAmounts = results.stream()
                     .map(r -> new EstimatedClaimNoticeEvent.ClaimAmount(
-                            r.getProviderType(), r.getProviderName(), r.getExpectedAmount()))
+                            r.getProviderType(), resolveProviderName(r), r.getExpectedAmount()))
                     .toList();
 
             eventPublisher.publishEvent(new EstimatedClaimNoticeEvent(
@@ -176,5 +181,21 @@ public class SettlementEngineImpl implements SettlementEngine {
         } catch (Exception e) {
             return "{\"serializeError\":\"" + e.getMessage() + "\"}";
         }
+    }
+
+    private String resolveProviderName(CalculationResult result) {
+        if (result.getProviderName() != null && !result.getProviderName().isBlank()) {
+            return result.getProviderName();
+        }
+
+        return memberInsurancePolicyRepository.findById(result.getPolicyId())
+                .flatMap(policy -> insuranceProductRepository.findById(policy.getInsuranceProductId()))
+                .map(product -> {
+                    if (product.getProviderName() != null && !product.getProviderName().isBlank()) {
+                        return product.getProviderName();
+                    }
+                    return product.getProductName();
+                })
+                .orElse(result.getProviderType() != null ? result.getProviderType() : "보험");
     }
 }
