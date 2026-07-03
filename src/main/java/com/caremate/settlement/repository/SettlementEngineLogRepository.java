@@ -21,4 +21,7 @@ public interface SettlementEngineLogRepository extends JpaRepository<SettlementE
     Page<SettlementEngineLog> findByRepairOrderIdOrderByExecutedAtDesc(Long repairOrderId, Pageable pageable);
 
     Page<SettlementEngineLog> findByRepairOrderIdAndStatusOrderByExecutedAtDesc(Long repairOrderId, SettlementEngineLog.LogStatus status, Pageable pageable);
+
+    // 대시보드 — 정산 엔진 성공률 산출용
+    long countByStatus(SettlementEngineLog.LogStatus status);
 }

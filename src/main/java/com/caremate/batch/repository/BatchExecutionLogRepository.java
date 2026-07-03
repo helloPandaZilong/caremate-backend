@@ -16,4 +16,7 @@ public interface BatchExecutionLogRepository extends JpaRepository<BatchExecutio
 
     // 전체 배치 로그 최신순 조회 (관리자 로그 화면)
     List<BatchExecutionLog> findAllByOrderByExecutedAtDesc();
+
+    // 대시보드 — 이상 징후 최신 3건 (배치 정산 실패)
+    List<BatchExecutionLog> findTop3ByStatusInOrderByExecutedAtDesc(List<String> statuses);
 }
