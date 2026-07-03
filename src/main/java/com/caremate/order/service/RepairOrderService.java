@@ -133,6 +133,16 @@ public class RepairOrderService {
         String shopName = shop != null ? shop.getShopName() : null;
 
         if (shop != null) {
+            // 고객 - 접수 완료 알림
+            eventPublisher.publishEvent(new OrderReceivedEvent(
+                    order.getMemberId(),
+                    order.getId(),
+                    order.getOrderNo(),
+                    shop.getShopName(),
+                    order.getReservedVisitAt()
+            ));
+
+            //수리점 - 신규 접수 알림
             eventPublisher.publishEvent(new OrderReceivedEvent(
                     shop.getMemberId(),
                     order.getId(),
