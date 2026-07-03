@@ -1,7 +1,6 @@
 -- =============================================================
 -- CareMate — 스마트폰 A/S 보험 통합 관리 플랫폼
 -- ERD 기준 통합본 v2.4 / MySQL DDL
--- v2.4: shop_reviews 테이블 추가, repair_shops.avg_rating/review_count 추가
 -- =============================================================
 
 -- ==========================================
@@ -281,8 +280,9 @@ CREATE TABLE monthly_settlements (
     total_payment_amount         BIGINT      NOT NULL,
     order_count                  INT         NOT NULL,
     total_expected_refund_amount BIGINT      NOT NULL,
-    billing_status               VARCHAR(20) NOT NULL COMMENT '월말정산 수수료 청구 요청의 상태값',
+    billing_status               VARCHAR(20) NOT NULL COMMENT 'PENDING, NOTIFIED, PAID, OVERDUE',
     notified_at                  DATETIME    NULL COMMENT '알림 시작',
+    due_date                     VARCHAR(10) NULL COMMENT '관리자가 지정한 수수료 납부 기한',
     created_at                   DATETIME    NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_monthly_settlements (repair_shop_id, settlement_month),
