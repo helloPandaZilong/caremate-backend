@@ -69,6 +69,9 @@ public class NotificationMessageTemplate {
                     .collect(Collectors.joining(", ")) + ")";
             return "예상 환급액은 총 " + money(e.expectedRefundAmount()) + "원입니다." + detail;
         }
+        if (event instanceof ClaimRequestedEvent e) {
+            return "고객이 보험 청구 패키지를 요청했습니다. 접수번호 " + e.orderNo();
+        }
         if (event instanceof ClaimDispatchSuccessEvent e) {
             return "청구 패키지가 준비되었습니다. 각 보험사 채널에서 직접 제출해 주세요. 접수번호 " + e.orderNo();
         }

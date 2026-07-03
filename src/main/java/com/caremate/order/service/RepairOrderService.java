@@ -4,6 +4,7 @@ import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.global.util.FileUploadUtil;
 import com.caremate.insurance.service.InsuranceSnapshotBuilder;
+import com.caremate.notification.event.OrderReceivedEvent;
 import com.caremate.order.dto.RepairOrderCreateRequest;
 import com.caremate.order.dto.RepairOrderResponse;
 import com.caremate.order.dto.RepairOrderSummaryResponse;
@@ -20,6 +21,7 @@ import com.caremate.shop.entity.RepairShop;
 import com.caremate.shop.repository.RepairShopRepository;
 import com.caremate.shop.service.RepairShopService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -41,6 +43,7 @@ import java.util.stream.Collectors;
 public class RepairOrderService {
 
     private static final DateTimeFormatter PATH_FMT = DateTimeFormatter.ofPattern("yyyy/MM");
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * 예약 인원 집계 대상 상태 — 수리점이 수락(ACCEPTED)한 이후 상태만 확정된 예약으로 카운트.
@@ -124,8 +127,21 @@ public class RepairOrderService {
                 .note("고객 비대면 접수")
                 .build());
 
-        String shopName = repairShopRepository.findById(order.getRepairShopId())
-                .map(RepairShop::getShopName).orElse(null);
+        RepairShop shop = repairShopRepository.findById(order.getRepairShopId())
+                .orElse(null);
+
+        String shopName = shop != null ? shop.getShopName() : null;
+
+        if (shop != null) {
+            eventPublisher.publishEvent(new OrderReceivedEvent(
+                    shop.getMemberId(),
+                    order.getId(),
+                    order.getOrderNo(),
+                    shop.getShopName(),
+                    order.getReservedVisitAt()
+            ));
+        }
+
         return RepairOrderResponse.of(order, shopName, savedImages);
     }
 
