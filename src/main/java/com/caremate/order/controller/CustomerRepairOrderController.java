@@ -5,16 +5,19 @@ import com.caremate.order.dto.DiagnoseResponse;
 import com.caremate.order.dto.RepairOrderCreateRequest;
 import com.caremate.order.dto.RepairOrderResponse;
 import com.caremate.order.dto.RepairOrderSummaryResponse;
+import com.caremate.order.dto.ReservationCountResponse;
 import com.caremate.order.service.RepairOrderService;
 import com.caremate.repair.service.GeminiService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -62,6 +65,18 @@ public class CustomerRepairOrderController {
             @RequestPart("image") MultipartFile image) {
         String diagnosis = geminiService.diagnoseImage(image);
         return ApiResponse.success(new DiagnoseResponse(diagnosis));
+    }
+
+    /**
+     * A/S 접수 시 예약 시간 선택 화면에서 사용 — 특정 수리점, 특정 방문 일시의
+     * 예약 인원 수 조회 (취소/거절/노쇼 제외).
+     * GET /api/customer/repair-orders/reservation-count?repairShopId=&reservedVisitAt=
+     */
+    @GetMapping("/reservation-count")
+    public ApiResponse<ReservationCountResponse> reservationCount(
+            @RequestParam Long repairShopId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime reservedVisitAt) {
+        return ApiResponse.success(repairOrderService.countReservations(repairShopId, reservedVisitAt));
     }
 
     @PostMapping("/{orderId}/cancel")
