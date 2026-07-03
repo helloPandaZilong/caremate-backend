@@ -44,15 +44,41 @@ public class MonthlySettlement {
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "billing_status", nullable = false, length = 20,
+            columnDefinition = "VARCHAR(20) NOT NULL DEFAULT 'PENDING'")
+    private BillingStatus billingStatus = BillingStatus.PENDING;
+
+    @Column(name = "notified_at")
+    private LocalDateTime notifiedAt;
+
+    // 관리자가 직접 지정한 납부 기한 (null이면 서비스에서 익월 5일로 계산)
+    @Column(name = "due_date", length = 10)
+    private String dueDate;
+
+    public enum BillingStatus { PENDING, NOTIFIED, PAID, OVERDUE }
+
+    public void markNotified() {
+        this.billingStatus = BillingStatus.NOTIFIED;
+        this.notifiedAt = LocalDateTime.now();
+    }
+
+    public void updateDueDate(String dueDate) {
+        this.dueDate = dueDate;
+    }
+
     @Builder
     public MonthlySettlement(Long repairShopId, String settlementMonth,
                              long totalPaymentAmount, int orderCount,
-                             long totalExpectedRefundAmount, LocalDateTime createdAt) {
+                             long totalExpectedRefundAmount, LocalDateTime createdAt,
+                             BillingStatus billingStatus, LocalDateTime notifiedAt) {
         this.repairShopId = repairShopId;
         this.settlementMonth = settlementMonth;
         this.totalPaymentAmount = totalPaymentAmount;
         this.orderCount = orderCount;
         this.totalExpectedRefundAmount = totalExpectedRefundAmount;
         this.createdAt = createdAt;
+        this.billingStatus = billingStatus != null ? billingStatus : BillingStatus.PENDING;
+        this.notifiedAt = notifiedAt;
     }
 }
