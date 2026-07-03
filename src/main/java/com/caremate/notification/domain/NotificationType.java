@@ -7,6 +7,7 @@ public enum NotificationType {
     ORDER_RECEIVED,
     ORDER_ACCEPTED,
     ORDER_REJECTED,
+    REPAIR_STARTED,
     NO_SHOW_WARNING, // 노쇼 예정 경고
     NO_SHOW, // 실제 노쇼 처리 완료
     REPAIR_IMPOSSIBLE, // 수리 불가 판정
