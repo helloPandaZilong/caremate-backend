@@ -42,6 +42,15 @@ public class AdminAccountService {
     }
 
     /**
+     * 회원 단건 조회. 고객·수리점 상세 화면 공통 사용.
+     */
+    public MemberSummaryResponse getMember(Long memberId) {
+        Member member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+        return MemberSummaryResponse.from(member);
+    }
+
+    /**
      * 회원 차단/해제 토글.
      *
      * BLOCKED 상태이면 ACTIVE로 해제하고, 그 외 상태이면 BLOCKED로 차단한다.

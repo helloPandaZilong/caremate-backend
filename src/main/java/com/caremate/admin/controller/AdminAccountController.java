@@ -35,12 +35,24 @@ public class AdminAccountController {
         return ApiResponse.success(adminAccountService.getCustomers(keyword, pageable));
     }
 
+    /** 고객 단건 상세 조회 */
+    @GetMapping("/customers/{customerId}")
+    public ApiResponse<MemberSummaryResponse> customerDetail(@PathVariable Long customerId) {
+        return ApiResponse.success(adminAccountService.getMember(customerId));
+    }
+
     /** 수리점 회원 목록 조회 — 이름 키워드 검색, 페이징 지원 */
     @GetMapping("/shops/members")
     public ApiResponse<PageResponse<MemberSummaryResponse>> shops(
             @RequestParam(required = false) String keyword,
             @PageableDefault(size = 20) Pageable pageable) {
         return ApiResponse.success(adminAccountService.getShops(keyword, pageable));
+    }
+
+    /** 수리점 회원 단건 상세 조회 */
+    @GetMapping("/shops/members/{shopId}")
+    public ApiResponse<MemberSummaryResponse> shopDetail(@PathVariable Long shopId) {
+        return ApiResponse.success(adminAccountService.getMember(shopId));
     }
 
     /** 고객 계정 차단/해제 토글 */

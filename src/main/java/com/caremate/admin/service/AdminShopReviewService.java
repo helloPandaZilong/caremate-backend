@@ -27,6 +27,15 @@ public class AdminShopReviewService {
         return shopApprovalPort.findPendingShops();
     }
 
+    @Transactional(readOnly = true)
+    public ShopApproval.PendingShop getPendingDetail(Long shopMemberId) {
+        Member member = loadShopMember(shopMemberId);
+        if (member.getStatus() != MemberStatus.INACTIVE) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "승인 대기 중인 수리점이 아닙니다.");
+        }
+        return shopApprovalPort.findPendingShop(shopMemberId);
+    }
+
     /** 승인: members ACTIVE + repair_shops ACTIVE + REPAIR_SHOP_APPROVED 알림 */
     @Transactional
     public void approve(Long shopMemberId, Long adminId) {
