@@ -83,9 +83,11 @@ public class PaymentCancelService {
         insuranceClaimRepository.deleteAll(
                 insuranceClaimRepository.findByPaymentId(paymentId));
 
-        // 8. payments.expected_refund_amount → 0 복원
-        payment.resetExpectedRefundAmount();
-        paymentRepository.save(payment);
+        // 8. payments 로우 삭제 — repair_order_id UNIQUE(orders 1:1) 제약 때문에,
+        //    로우를 남겨두면 재결제 시 새 Payment INSERT가 DUPLICATE_RESOURCE로 막힌다.
+        //    REPAIR_DONE으로 되돌리는 이상 "재결제 가능" 상태가 설계 의도이므로 삭제가 맞다.
+        //    (환불 사실 자체는 바로 아래 order_status_histories 에 남는다.)
+        paymentRepository.delete(payment);
 
         // 9. repair_orders.status → REPAIR_DONE 롤백
         OrderStatus previousStatus = order.getStatus();
