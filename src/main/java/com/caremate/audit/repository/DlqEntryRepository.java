@@ -28,4 +28,7 @@ public interface DlqEntryRepository extends MongoRepository<DlqEntry, String> {
 
     // 특정 상태(실패)의 횟수 조회
     long countByStatus(DlqStatus status);
+
+    // 대시보드 — 이상 징후 최신 3건 (DLQ 활성 상태)
+    List<DlqEntry> findTop3ByStatusInOrderByLastFailedAtDesc(List<DlqStatus> statuses);
 }
