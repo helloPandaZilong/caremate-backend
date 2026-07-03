@@ -19,4 +19,8 @@ public interface MonthlySettlementRepository extends JpaRepository<MonthlySettle
 
     // 특정 연월 전체 수리점 정산 조회 (관리자 통계용)
     List<MonthlySettlement> findBySettlementMonth(String settlementMonth);
+
+    // 특정 연월 + 청구 상태로 조회 (일괄 발송 대상 필터)
+    List<MonthlySettlement> findBySettlementMonthAndBillingStatus(
+            String settlementMonth, MonthlySettlement.BillingStatus billingStatus);
 }
