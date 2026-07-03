@@ -79,15 +79,27 @@ public class OrderStatusNotificationBridge {
     }
 
     private void publishNoShowToShop(RepairOrder order, RepairShop shop) {
-        if (shop == null) return;
+        String shopName = shop != null ? shop.getShopName() : "수리점";
 
+        // 고객에게 노쇼 처리 완료 알림 발송
         eventPublisher.publishEvent(new NoShowEvent(
-                shop.getMemberId(),
+                order.getMemberId(),
                 order.getId(),
                 order.getOrderNo(),
-                shop.getShopName(),
+                shopName,
                 order.getReservedVisitAt()
         ));
+
+        // 수리점에도 기존처럼 노쇼 처리 완료 알림 발송
+        if (shop != null) {
+            eventPublisher.publishEvent(new NoShowEvent(
+                    shop.getMemberId(),
+                    order.getId(),
+                    order.getOrderNo(),
+                    shopName,
+                    order.getReservedVisitAt()
+            ));
+        }
     }
 
     private void publishPaymentRequested(RepairOrder order) {
