@@ -35,7 +35,6 @@ public class NotificationMessageTemplate {
         if (event instanceof NoShowWarningEvent e) {
             return "예약 접수번호 " + e.orderNo()
                     + " 건이 아직 수리 시작 처리되지 않았습니다. "
-                    + "고객이 방문했다면 [수리 시작]을 눌러주세요. "
                     + "자동 노쇼 예정 시각: " + DATE_TIME.format(e.noShowAt());
         }
         if (event instanceof NoShowEvent e) {
