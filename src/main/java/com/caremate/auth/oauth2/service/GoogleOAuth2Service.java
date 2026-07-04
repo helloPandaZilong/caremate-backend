@@ -13,6 +13,7 @@ import com.caremate.member.repository.MemberRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.util.UriComponentsBuilder;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.Duration;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -44,6 +46,11 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 public class GoogleOAuth2Service {
+
+    // ── CSRF 방지용 state 서버 저장 설정 ──────────────────────────────────────────
+
+    private static final String STATE_PREFIX = "oauth2:google:state:";
+    private static final Duration STATE_TTL = Duration.ofMinutes(5);
 
     // ── Google OAuth2 설정값 (@Value 필드 주입) ──────────────────────────────────
 
@@ -74,6 +81,7 @@ public class GoogleOAuth2Service {
     private final RefreshTokenService refreshTokenService;
     private final ObjectMapper       objectMapper;  // tools.jackson.databind.ObjectMapper (JacksonConfig 빈)
     private final RestClient         restClient;   // RestClientConfig 빈
+    private final StringRedisTemplate redis;       // state 1회용 서버 검증용
 
     // ── Public API ────────────────────────────────────────────────────────────
 
@@ -87,8 +95,9 @@ public class GoogleOAuth2Service {
      * @return authorizationUrl + state 쌍
      */
     public GoogleAuthUrlResponse buildAuthorizationUrl(String redirectUri) {
-        // CSRF 방지용 1회용 랜덤 UUID
+        // CSRF 방지용 1회용 랜덤 UUID — Redis에 짧은 TTL로 저장해 콜백 시 서버가 직접 대조·소비한다.
         String state = UUID.randomUUID().toString();
+        redis.opsForValue().set(STATE_PREFIX + state, "1", STATE_TTL);
 
         String url = UriComponentsBuilder.fromUriString(authorizationUri)
                 .queryParam("client_id",     clientId)
@@ -102,6 +111,28 @@ public class GoogleOAuth2Service {
                 .toUriString();
 
         return new GoogleAuthUrlResponse(url, state);
+    }
+
+    /**
+     * authorize 단계에서 발급한 state를 서버(Redis) 저장값과 대조하고 즉시 소비(삭제)한다.
+     *
+     * 프론트엔드의 sessionStorage 대조만으로는 콜백 API를 프론트를 거치지 않고 직접 호출하는
+     * 경로(login CSRF)를 막을 수 없으므로, 서버 측에서도 1회용 값으로 검증한다.
+     *
+     * @param state 콜백 요청에 포함된 state 값
+     * @throws BusinessException state가 없거나, Redis에 없거나(만료·재사용), 저장값과 다르면 SOCIAL_LOGIN_FAILED
+     */
+    public void validateAndConsumeState(String state) {
+        if (state == null || state.isBlank()) {
+            throw new BusinessException(ErrorCode.SOCIAL_LOGIN_FAILED, "유효하지 않은 로그인 요청입니다.");
+        }
+
+        String key = STATE_PREFIX + state;
+        if (!Boolean.TRUE.equals(redis.hasKey(key))) {
+            log.warn("[OAuth2] state 검증 실패 — 만료되었거나 존재하지 않는 state");
+            throw new BusinessException(ErrorCode.SOCIAL_LOGIN_FAILED, "로그인 요청이 만료되었거나 이미 사용되었습니다. 다시 시도해주세요.");
+        }
+        redis.delete(key); // 1회용 — 검증 성공 여부와 무관하게 즉시 소비
     }
 
     /**

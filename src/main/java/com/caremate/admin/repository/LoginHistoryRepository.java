@@ -15,8 +15,8 @@ import java.util.List;
  */
 public interface LoginHistoryRepository extends MongoRepository<LoginHistory, String> {
 
-    // 관리자 계정 접근 이력 조회 (개별 회원용)
-    List<LoginHistory> findTop10ByMemberIdOrderByLoginAtDesc(Long memberId);
+    // 관리자 계정 접근 이력 조회 (개별 회원용, 최대 20건)
+    List<LoginHistory> findTop20ByMemberIdOrderByLoginAtDesc(Long memberId);
 
     // 감사 탭 — 전체 목록 최신순
     Page<LoginHistory> findAllByOrderByLoginAtDesc(Pageable pageable);

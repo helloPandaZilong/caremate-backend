@@ -54,14 +54,26 @@ public class AdminAccountService {
      * 회원 차단/해제 토글.
      *
      * BLOCKED 상태이면 ACTIVE로 해제하고, 그 외 상태이면 BLOCKED로 차단한다.
+     * expectedRole과 실제 대상의 역할이 다르면 거부한다 — /customers/{id}/block 으로
+     * 수리점을, /shops/{id}/block 으로 고객을 차단하는 등의 교차 오용을 차단하기 위함이다.
      *
-     * @param memberId 대상 회원 PK (고객 또는 수리점)
+     * @param memberId     대상 회원 PK (고객 또는 수리점)
+     * @param expectedRole 호출 엔드포인트가 기대하는 역할 (CUSTOMER 또는 REPAIR_SHOP)
      * @return 변경 후 상태 문자열 ("ACTIVE" | "BLOCKED")
      */
     @Transactional
-    public String toggleBlock(Long memberId) {
+    public String toggleBlock(Long memberId, Role expectedRole) {
         Member member = memberRepository.findById(memberId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+
+        if (member.getRole() == Role.ADMIN) {
+            throw new BusinessException(ErrorCode.FORBIDDEN, "관리자 계정은 차단할 수 없습니다.");
+        }
+
+        if (member.getRole() != expectedRole) {
+            throw new BusinessException(ErrorCode.RESOURCE_NOT_FOUND);
+        }
+
         if (member.isBlocked()) {
             member.unblock();
             return "ACTIVE";
