@@ -6,6 +6,7 @@ import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.global.response.ApiResponse;
 import com.caremate.global.response.PageResponse;
+import com.caremate.member.entity.Role;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -55,7 +56,7 @@ public class AdminAccountController {
         return ApiResponse.success(adminAccountService.getMember(shopId));
     }
 
-    /** 고객 계정 차단/해제 토글 */
+    /** 고객 계정 차단/해제 토글 — 대상이 CUSTOMER가 아니면 거부 */
     @PatchMapping("/customers/{customerId}/block")
     public ApiResponse<Map<String, String>> blockCustomer(
             @PathVariable Long customerId,
@@ -63,11 +64,11 @@ public class AdminAccountController {
         if (customerId.equals(adminId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "자기 자신의 계정은 차단할 수 없습니다.");
         }
-        String status = adminAccountService.toggleBlock(customerId);
+        String status = adminAccountService.toggleBlock(customerId, Role.CUSTOMER);
         return ApiResponse.success(Map.of("status", status));
     }
 
-    /** 수리점 계정 차단/해제 토글 */
+    /** 수리점 계정 차단/해제 토글 — 대상이 REPAIR_SHOP이 아니면 거부 */
     @PatchMapping("/shops/{shopId}/block")
     public ApiResponse<Map<String, String>> blockShop(
             @PathVariable Long shopId,
@@ -75,7 +76,7 @@ public class AdminAccountController {
         if (shopId.equals(adminId)) {
             throw new BusinessException(ErrorCode.FORBIDDEN, "자기 자신의 계정은 차단할 수 없습니다.");
         }
-        String status = adminAccountService.toggleBlock(shopId);
+        String status = adminAccountService.toggleBlock(shopId, Role.REPAIR_SHOP);
         return ApiResponse.success(Map.of("status", status));
     }
 }
