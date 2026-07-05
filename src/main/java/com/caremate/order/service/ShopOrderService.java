@@ -46,11 +46,12 @@ public class ShopOrderService {
     // ------------------------------------------------------------------
 
     @Transactional(readOnly = true)
-    public Page<OrderListItemResponse> getOrders(OrderStatus status, LocalDate dateFrom, LocalDate dateTo,
+    public Page<OrderListItemResponse> getOrders(List<OrderStatus> statuses, LocalDate dateFrom, LocalDate dateTo,
                                                   String customerName, Pageable pageable) {
         Long shopId = currentShopId();
         String nameFilter = (customerName != null && !customerName.isBlank()) ? customerName.trim() : null;
-        return repairOrderRepository.searchByShop(shopId, status, dateFrom, dateTo, nameFilter, pageable)
+        List<OrderStatus> statusFilter = (statuses == null || statuses.isEmpty()) ? null : statuses;
+        return repairOrderRepository.searchByShop(shopId, statusFilter, dateFrom, dateTo, nameFilter, pageable)
                 .map(this::toListItem);
     }
 

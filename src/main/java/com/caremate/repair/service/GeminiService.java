@@ -64,6 +64,9 @@ public class GeminiService {
      */
     public String parseRepairData(String fileText,
                                    String customerName, String deviceModel, String damageDesc) {
+        log.info("[GeminiService] parseRepairData 호출 — 텍스트 {}자, 고객: {}, 기기: {}",
+                fileText.length(), customerName, deviceModel);
+
         StringBuilder context = new StringBuilder();
         if (customerName != null || deviceModel != null || damageDesc != null) {
             context.append("\n\n현재 접수 건 참고 정보 (파일에 여러 건이 있을 경우 이 기기/증상과 일치하는 수리 기록을 우선 추출하세요):");
@@ -94,6 +97,7 @@ public class GeminiService {
         int maxRetries = 3;
         for (int attempt = 1; attempt <= maxRetries; attempt++) {
             try {
+                log.info("[GeminiService] API 호출 시도 ({}/{})", attempt, maxRetries);
                 ResponseEntity<String> response = restTemplate.postForEntity(urlWithKey, entity, String.class);
                 JsonNode root = objectMapper.readTree(response.getBody());
                 JsonNode parts = root.path("candidates").get(0).path("content").path("parts");
@@ -105,22 +109,26 @@ public class GeminiService {
                         break;
                     }
                 }
-                log.info("[GeminiService] response: {}", responseText);
+                log.info("[GeminiService] parseRepairData 성공 ({}/{}) — 응답 {}자", attempt, maxRetries, responseText.length());
                 return responseText;
             } catch (org.springframework.web.client.HttpServerErrorException e) {
                 if (e.getStatusCode().value() == 503 && attempt < maxRetries) {
-                    long delay = 2000L * attempt; // 2초, 4초
-                    log.warn("[GeminiService] 503 응답 — {}초 후 재시도 ({}/{})", delay / 1000, attempt, maxRetries);
+                    long delay = 2000L * attempt;
+                    log.warn("[GeminiService] 503 응답 — {}초 후 재시도 ({}/{}) | body: {}",
+                            delay / 1000, attempt, maxRetries, e.getResponseBodyAsString());
                     try { Thread.sleep(delay); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
                 } else {
-                    log.error("[GeminiService] API 호출 실패: {}", e.getMessage());
+                    log.error("[GeminiService] API 오류 — status: {}, body: {}, 고객: {}, 기기: {}",
+                            e.getStatusCode(), e.getResponseBodyAsString(), customerName, deviceModel, e);
                     throw new RuntimeException("AI 분석 중 오류가 발생했습니다.", e);
                 }
             } catch (Exception e) {
-                log.error("[GeminiService] API 호출 실패: {}", e.getMessage());
+                log.error("[GeminiService] API 호출 실패 ({}/{}) — 고객: {}, 기기: {}, 텍스트 {}자, 원인: {}",
+                        attempt, maxRetries, customerName, deviceModel, fileText.length(), e.getMessage(), e);
                 throw new RuntimeException("AI 분석 중 오류가 발생했습니다.", e);
             }
         }
+        log.error("[GeminiService] 최대 재시도 초과 — 고객: {}, 기기: {}", customerName, deviceModel);
         throw new RuntimeException("AI 서비스가 일시적으로 불안정합니다. 잠시 후 다시 시도해주세요.");
     }
 
@@ -128,6 +136,8 @@ public class GeminiService {
      * 고객이 업로드한 파손 이미지를 Gemini Vision으로 분석하여 진단 텍스트를 반환.
      */
     public String diagnoseImage(MultipartFile imageFile) {
+        log.info("[GeminiService] diagnoseImage 호출 — 파일: {}, 크기: {}B",
+                imageFile.getOriginalFilename(), imageFile.getSize());
         try {
             String mimeType = imageFile.getContentType() != null ? imageFile.getContentType() : "image/jpeg";
             String base64Image = Base64.getEncoder().encodeToString(imageFile.getBytes());
@@ -162,6 +172,7 @@ public class GeminiService {
             int maxRetries = 3;
             for (int attempt = 1; attempt <= maxRetries; attempt++) {
                 try {
+                    log.info("[GeminiService] diagnoseImage API 호출 시도 ({}/{})", attempt, maxRetries);
                     ResponseEntity<String> response = restTemplate.postForEntity(urlWithKey, entity, String.class);
                     JsonNode root = objectMapper.readTree(response.getBody());
                     JsonNode parts = root.path("candidates").get(0).path("content").path("parts");
@@ -172,19 +183,22 @@ public class GeminiService {
                             break;
                         }
                     }
-                    log.info("[GeminiService] diagnoseImage response: {}", responseText);
+                    log.info("[GeminiService] diagnoseImage 성공 ({}/{}) — 응답 {}자", attempt, maxRetries, responseText.length());
                     return responseText;
                 } catch (org.springframework.web.client.HttpServerErrorException e) {
                     if (e.getStatusCode().value() == 503 && attempt < maxRetries) {
                         long delay = 2000L * attempt;
-                        log.warn("[GeminiService] 503 응답 — {}초 후 재시도 ({}/{})", delay / 1000, attempt, maxRetries);
+                        log.warn("[GeminiService] diagnoseImage 503 응답 — {}초 후 재시도 ({}/{}) | body: {}",
+                                delay / 1000, attempt, maxRetries, e.getResponseBodyAsString());
                         try { Thread.sleep(delay); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
                     } else {
-                        log.error("[GeminiService] diagnoseImage 실패: {}", e.getMessage());
+                        log.error("[GeminiService] diagnoseImage API 오류 — status: {}, body: {}, 파일: {}",
+                                e.getStatusCode(), e.getResponseBodyAsString(), imageFile.getOriginalFilename(), e);
                         throw new RuntimeException("이미지 분석 중 오류가 발생했습니다.", e);
                     }
                 }
             }
+            log.error("[GeminiService] diagnoseImage 최대 재시도 초과 — 파일: {}", imageFile.getOriginalFilename());
             throw new RuntimeException("AI 서비스가 일시적으로 불안정합니다. 잠시 후 다시 시도해주세요.");
         } catch (RuntimeException e) {
             throw e;

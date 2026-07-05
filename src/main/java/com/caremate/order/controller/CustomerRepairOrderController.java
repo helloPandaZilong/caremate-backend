@@ -10,6 +10,7 @@ import com.caremate.order.service.RepairOrderService;
 import com.caremate.repair.service.GeminiService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
@@ -20,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.time.LocalDateTime;
 import java.util.List;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/customer/repair-orders")
 @RequiredArgsConstructor
@@ -63,8 +65,16 @@ public class CustomerRepairOrderController {
     @PostMapping(value = "/diagnose", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiResponse<DiagnoseResponse> diagnose(
             @RequestPart("image") MultipartFile image) {
-        String diagnosis = geminiService.diagnoseImage(image);
-        return ApiResponse.success(new DiagnoseResponse(diagnosis));
+        log.info("[Diagnose] 요청 시작 — 파일: {}, 크기: {}B", image.getOriginalFilename(), image.getSize());
+        try {
+            String diagnosis = geminiService.diagnoseImage(image);
+            log.info("[Diagnose] 완료 — 응답 {}자", diagnosis.length());
+            return ApiResponse.success(new DiagnoseResponse(diagnosis));
+        } catch (Exception e) {
+            log.error("[Diagnose] 처리 실패 — 파일: {}, 크기: {}B, 원인: {}",
+                    image.getOriginalFilename(), image.getSize(), e.getMessage(), e);
+            throw e;
+        }
     }
 
     /**

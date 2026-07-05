@@ -1,6 +1,7 @@
 package com.caremate.shop.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 public record ShopProfileResponse(
         Long id,
@@ -10,6 +11,7 @@ public record ShopProfileResponse(
         BigDecimal latitude,
         BigDecimal longitude,
         String phone,
-        String status
+        String status,
+        LocalDate joinedAt
 ) {
 }
