@@ -108,7 +108,7 @@ public class AdminProfileService {
     @Transactional(readOnly = true)
     public List<LoginHistoryResponse> getLoginHistory(Long adminId) {
         return loginHistoryRepository
-                .findTop10ByMemberIdOrderByLoginAtDesc(adminId)
+                .findTop20ByMemberIdOrderByLoginAtDesc(adminId)
                 .stream()
                 .map(LoginHistoryResponse::from)
                 .toList();

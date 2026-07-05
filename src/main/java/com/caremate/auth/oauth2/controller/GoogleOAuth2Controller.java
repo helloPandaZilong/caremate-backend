@@ -12,6 +12,7 @@ import com.caremate.global.response.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +46,10 @@ public class GoogleOAuth2Controller {
 
     private final GoogleOAuth2Service googleOAuth2Service;
     private final AuthService authService;
+
+    // jwt.refresh-expiration(ms)과 항상 일치시키기 위해 쿠키 만료값을 설정에서 계산한다 (하드코딩 금지)
+    @Value("${jwt.refresh-expiration}")
+    private long refreshExpirationMillis;
 
     /**
      * [Step 1] Google OAuth2 인증 페이지 URL 생성.
@@ -80,6 +85,10 @@ public class GoogleOAuth2Controller {
             HttpServletResponse resp,
             HttpServletRequest httpRequest) {
 
+        // CSRF 방지용 state 서버 측 검증 — authorize 단계에서 Redis에 저장한 값과 대조 후 1회 소비
+        // 프론트를 거치지 않고 이 API를 직접 호출하는 login CSRF 경로를 여기서 차단한다.
+        googleOAuth2Service.validateAndConsumeState(req.state());
+
         // 인가 코드 → Google 액세스 토큰 교환
         GoogleTokenResponse tokens = googleOAuth2Service.exchangeCode(req.code(), req.redirectUri());
 
@@ -100,13 +109,13 @@ public class GoogleOAuth2Controller {
                 ));
     }
 
-    /** refreshToken을 14일 만료 HttpOnly 쿠키로 생성 — AuthController와 동일한 설정 */
+    /** refreshToken을 jwt.refresh-expiration 설정값 만료의 HttpOnly 쿠키로 생성 — AuthController와 동일한 설정 */
     private ResponseCookie refreshCookie(String token) {
         return ResponseCookie.from("refreshToken", token)
                 .httpOnly(true)
                 .secure(true)
                 .path("/")
-                .maxAge(Duration.ofDays(14))
+                .maxAge(Duration.ofMillis(refreshExpirationMillis))
                 .sameSite("None")
                 .build();
     }
