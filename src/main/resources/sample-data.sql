@@ -330,7 +330,7 @@ VALUES
   (108, 'shop4@test.com', @pw, '박지훈', '010-3333-4444', 'REPAIR_SHOP', 'ACTIVE', 'local', NULL, NOW(), NOW()),
   (109, 'shop6@test.com', @pw, '최유진', '010-4444-5555', 'REPAIR_SHOP', 'ACTIVE', 'local', NULL, NOW(), NOW());
 
--- 신규 수리점 4개 (fee_rate: 기본 10, 12, 8, 15)
+-- 신규 수리점 4개 (fee_rate: 플랫폼 고정 10%)
 INSERT INTO repair_shops (id, member_id, business_number, shop_name, address, latitude, longitude, phone, status, updated_at)
 VALUES
   (12, 106, '123-45-67891', '강남스마트수리',  '서울 강남구 테헤란로 123',    37.5012750, 127.0396029, '010-1111-2222', 'ACTIVE', NOW()),
@@ -338,11 +338,8 @@ VALUES
   (14, 108, '123-45-67893', '마포핸드폰수리',  '서울 마포구 월드컵북로 60',    37.5694891, 126.9019088, '010-3333-4444', 'ACTIVE', NOW()),
   (15, 109, '123-45-67894', '홍대빠른수리',    '서울 마포구 어울마당로 65',    37.5547826, 126.9224440, '010-4444-5555', 'ACTIVE', NOW());
 
--- 각 수리점별 수수료율 설정 (fee_rate 컬럼이 존재할 때 적용)
-UPDATE repair_shops SET fee_rate = 10 WHERE id = 12;
-UPDATE repair_shops SET fee_rate = 12 WHERE id = 13;
-UPDATE repair_shops SET fee_rate =  8 WHERE id = 14;
-UPDATE repair_shops SET fee_rate = 15 WHERE id = 15;
+-- 수수료율은 플랫폼 전역 고정 10% (fee_rate 컬럼은 유지하되 계산에는 미사용)
+UPDATE repair_shops SET fee_rate = 10 WHERE id IN (12, 13, 14, 15);
 
 -- 2026-06 월별 정산 및 수수료 청구 현황 (5개 수리점)
 INSERT INTO monthly_settlements

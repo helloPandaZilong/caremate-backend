@@ -41,18 +41,6 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByShopAndMonth(@Param("repairShopId") Long repairShopId,
                                       @Param("settlementMonth") String settlementMonth);
 
-    // 대시보드 — 전체 결제 누적 총액
-    @Query("SELECT COALESCE(SUM(p.totalPaidAmount), 0) FROM Payment p")
-    Long sumTotalPaidAmount();
-
-    // 대시보드 — 월별 수익 집계 (최근 6개월, 네이티브 SQL)
-    @Query(value = "SELECT DATE_FORMAT(paid_at, '%Y-%m') AS month, " +
-                   "COALESCE(SUM(total_paid_amount), 0) AS amount " +
-                   "FROM payments WHERE paid_at >= :from " +
-                   "GROUP BY DATE_FORMAT(paid_at, '%Y-%m') ORDER BY month ASC",
-           nativeQuery = true)
-    List<Object[]> findMonthlyRevenue(@Param("from") LocalDateTime from);
-
     // 수리점 전체 결제 내역 페이지 조회 — 월 제약 없이 전체 이력을 최신순으로, 기간/키워드/결제수단 필터 지원.
     // 키워드는 주문번호(orderNo) 또는 고객명(Member.name)에 대해 부분일치(OR)로 검색한다.
     // 페이징 단계에서 걸러야 totalElements/totalPages 가 정확해지므로, DB 조인 쿼리에서 직접 필터링한다.

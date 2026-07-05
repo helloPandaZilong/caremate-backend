@@ -3,6 +3,7 @@ package com.caremate.batch.repository;
 import com.caremate.batch.entity.MonthlySettlement;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
@@ -32,4 +33,11 @@ public interface MonthlySettlementRepository extends JpaRepository<MonthlySettle
     // 대시보드 — 수리점 전체 정산 누적 총액
     @Query("SELECT COALESCE(SUM(m.totalPaymentAmount), 0) FROM MonthlySettlement m")
     Long sumTotalPaymentAmount();
+
+    // 대시보드 — 월별 수리점 정산 총액 집계 (최근 N개월, settlementMonth "yyyy-MM" 문자열 비교)
+    // 반환: [settlementMonth(String), totalPaymentAmount 합계(Long)]
+    @Query("SELECT m.settlementMonth, COALESCE(SUM(m.totalPaymentAmount), 0) " +
+           "FROM MonthlySettlement m WHERE m.settlementMonth >= :fromMonth " +
+           "GROUP BY m.settlementMonth ORDER BY m.settlementMonth ASC")
+    List<Object[]> findMonthlySettlementTotals(@Param("fromMonth") String fromMonth);
 }
