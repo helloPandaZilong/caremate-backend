@@ -2,6 +2,7 @@ package com.caremate.batch.job;
 
 import com.caremate.batch.entity.MonthlySettlement;
 import com.caremate.batch.repository.MonthlySettlementRepository;
+import com.caremate.global.constant.PlatformPolicy;
 import com.caremate.notification.event.FeePaymentDueSoonEvent;
 import com.caremate.shop.entity.RepairShop;
 import com.caremate.shop.repository.RepairShopRepository;
@@ -49,7 +50,7 @@ public class CommissionDueReminderScheduler {
                 continue;
             }
 
-            long feeAmount = settlement.getTotalPaymentAmount() * shop.getFeeRate() / 100;
+            long feeAmount = PlatformPolicy.applyFee(settlement.getTotalPaymentAmount());
 
             eventPublisher.publishEvent(new FeePaymentDueSoonEvent(
                     shop.getMemberId(),
