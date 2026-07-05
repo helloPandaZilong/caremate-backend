@@ -5,6 +5,8 @@ import com.caremate.audit.dto.PaymentIntegrityLogResponse;
 import com.caremate.audit.entity.IntegrityStatus;
 import com.caremate.audit.entity.PaymentIntegrityLog;
 import com.caremate.audit.repository.PaymentIntegrityLogRepository;
+import com.caremate.global.exception.BusinessException;
+import com.caremate.global.exception.ErrorCode;
 import com.caremate.global.response.PageResponse;
 import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
@@ -73,6 +75,64 @@ public class IntegrityService {
 
         log.info("[Integrity] 스캔 완료 total={}", count);
         return count;
+    }
+
+    /**
+     * 단건 결제 무결성 기준선 등록/갱신 — 결제 승인 직후 자동 호출된다.
+     * 기존 기준값이 없으면 신규 기록, 있으면 재스캔(rescan)으로 기준 해시를 갱신한다.
+     *
+     * @param paymentId 대상 결제 ID
+     * @return 등록/갱신된 무결성 로그
+     */
+    public PaymentIntegrityLogResponse registerPayment(Long paymentId) {
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "결제를 찾을 수 없습니다."));
+
+        String hash = computeHash(payment);
+        PaymentIntegrityLog existing = integrityLogRepository.findByPaymentId(paymentId).orElse(null);
+
+        if (existing == null) {
+            PaymentIntegrityLog newLog = PaymentIntegrityLog.builder()
+                    .paymentId(payment.getId())
+                    .repairOrderId(payment.getRepairOrderId())
+                    .memberId(payment.getMemberId())
+                    .totalPaidAmount(payment.getTotalPaidAmount())
+                    .paymentMethod(payment.getPaymentMethod())
+                    .pgReceiptUrl(payment.getPgReceiptUrl())
+                    .paidAt(payment.getPaidAt())
+                    .expectedHash(hash)
+                    .build();
+            return PaymentIntegrityLogResponse.from(integrityLogRepository.save(newLog));
+        }
+        existing.rescan(hash);
+        return PaymentIntegrityLogResponse.from(integrityLogRepository.save(existing));
+    }
+
+    /**
+     * 단건 결제 무결성 검증 — 현재 DB 값의 해시를 기준 해시와 비교해 VERIFIED/TAMPERED 판정.
+     * 기준선이 아직 없는 경우(과거 결제 등)에는 먼저 기준선을 등록한다.
+     *
+     * @param paymentId 대상 결제 ID
+     * @return 검증 결과가 반영된 무결성 로그
+     */
+    public PaymentIntegrityLogResponse verifyPayment(Long paymentId) {
+        PaymentIntegrityLog logEntry = integrityLogRepository.findByPaymentId(paymentId).orElse(null);
+        if (logEntry == null) {
+            // 기준 해시가 없으면 먼저 등록(기준선 확보)
+            return registerPayment(paymentId);
+        }
+
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND, "결제를 찾을 수 없습니다."));
+
+        String currentHash = computeHash(payment);
+        logEntry.applyVerification(currentHash);
+
+        if (logEntry.getStatus() == IntegrityStatus.TAMPERED) {
+            log.warn("[Integrity] 위변조 감지(단건) paymentId={} expected={} current={}",
+                    paymentId, logEntry.getExpectedHash(), currentHash);
+        }
+        return PaymentIntegrityLogResponse.from(integrityLogRepository.save(logEntry));
     }
 
     /**

@@ -112,6 +112,16 @@ public class AdminAuditController {
         return ResponseEntity.ok(ApiResponse.success(integrityService.verifyAllPayments()));
     }
 
+    /**
+     * POST /api/admin/audit/integrity/{paymentId}/verify
+     * 개별 결제 무결성 검증 — 해당 결제만 현재 값과 기준 해시를 비교해 판정.
+     */
+    @PostMapping("/integrity/{paymentId}/verify")
+    public ResponseEntity<ApiResponse<PaymentIntegrityLogResponse>> verifyOnePayment(
+            @PathVariable Long paymentId) {
+        return ResponseEntity.ok(ApiResponse.success(integrityService.verifyPayment(paymentId)));
+    }
+
     /** GET /api/admin/audit/integrity/logs?paymentId=101&status=TAMPERED&page=0&size=10 */
     @GetMapping("/integrity/logs")
     public ResponseEntity<ApiResponse<PageResponse<PaymentIntegrityLogResponse>>> getIntegrityLogs(

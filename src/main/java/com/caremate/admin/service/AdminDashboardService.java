@@ -10,7 +10,7 @@ import com.caremate.audit.repository.DlqEntryRepository;
 import com.caremate.audit.repository.PaymentIntegrityLogRepository;
 import com.caremate.batch.repository.BatchExecutionLogRepository;
 import com.caremate.batch.repository.MonthlySettlementRepository;
-import com.caremate.payment.repository.PaymentRepository;
+import com.caremate.global.constant.PlatformPolicy;
 import com.caremate.settlement.entity.SettlementEngineLog;
 import com.caremate.settlement.repository.SettlementEngineLogRepository;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -30,7 +31,6 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class AdminDashboardService {
 
-    private final PaymentRepository paymentRepository;
     private final MonthlySettlementRepository monthlySettlementRepository;
     private final SettlementEngineLogRepository settlementEngineLogRepository;
     private final AuditLogRepository auditLogRepository;
@@ -48,11 +48,12 @@ public class AdminDashboardService {
     }
 
     private DashboardResponse.MetricCards buildMetrics() {
-        Long rawRevenue = paymentRepository.sumTotalPaidAmount();
-        long totalRevenue = rawRevenue != null ? rawRevenue : 0L;
-
+        // 수리점 전체 정산 총액(gross) — '수리점 전체 정산 총액' 카드
         Long rawSettlement = monthlySettlementRepository.sumTotalPaymentAmount();
         long totalSettlement = rawSettlement != null ? rawSettlement : 0L;
+
+        // 총 플랫폼 수익 — 정산 총액에 고정 수수료율(10%)을 적용한 플랫폼의 실제 수수료 수익
+        long totalRevenue = PlatformPolicy.applyFee(totalSettlement);
 
         long engineTotal = settlementEngineLogRepository.count();
         long engineSuccess = settlementEngineLogRepository.countByStatus(SettlementEngineLog.LogStatus.SUCCESS);
@@ -71,11 +72,16 @@ public class AdminDashboardService {
     }
 
     private List<DashboardResponse.MonthlyRevenue> buildMonthlyRevenue() {
-        List<Object[]> rows = paymentRepository.findMonthlyRevenue(sixMonthsAgo());
+        // 월별 수리점 정산 총액 집계 → (플랫폼 수익=정산총액×10%, 정산 총액) 2개 시리즈로 변환
+        List<Object[]> rows = monthlySettlementRepository.findMonthlySettlementTotals(sixMonthsAgoYearMonth());
         return rows.stream()
-                .map(row -> new DashboardResponse.MonthlyRevenue(
-                        (String) row[0],
-                        ((Number) row[1]).longValue()))
+                .map(row -> {
+                    long settlementTotal = ((Number) row[1]).longValue();
+                    return new DashboardResponse.MonthlyRevenue(
+                            (String) row[0],
+                            PlatformPolicy.applyFee(settlementTotal),
+                            settlementTotal);
+                })
                 .toList();
     }
 
@@ -139,5 +145,10 @@ public class AdminDashboardService {
                 .minusMonths(5)
                 .withDayOfMonth(1)
                 .withHour(0).withMinute(0).withSecond(0).withNano(0);
+    }
+
+    /** 최근 6개월 시작점을 "yyyy-MM" 문자열로 반환 (settlementMonth 문자열 비교용) */
+    private String sixMonthsAgoYearMonth() {
+        return YearMonth.now().minusMonths(5).toString();
     }
 }

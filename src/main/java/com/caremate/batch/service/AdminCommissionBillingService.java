@@ -4,6 +4,7 @@ import com.caremate.batch.dto.CommissionBillingPageResponse;
 import com.caremate.batch.dto.CommissionBillingResponse;
 import com.caremate.batch.entity.MonthlySettlement;
 import com.caremate.batch.repository.MonthlySettlementRepository;
+import com.caremate.global.constant.PlatformPolicy;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.notification.event.FeeChargeRequestedEvent;
@@ -41,13 +42,9 @@ public class AdminCommissionBillingService {
                 .stream()
                 .collect(Collectors.toMap(RepairShop::getId, r -> r));
 
-        // 전체 기준 집계 (요약 바용)
+        // 전체 기준 집계 (요약 바용) — 고정 수수료율(10%) 적용
         long totalFeeAmount = all.stream()
-                .mapToLong(s -> {
-                    RepairShop shop = shopMap.get(s.getRepairShopId());
-                    int rate = shop != null ? shop.getFeeRate() : 10;
-                    return s.getTotalPaymentAmount() * rate / 100;
-                })
+                .mapToLong(s -> PlatformPolicy.applyFee(s.getTotalPaymentAmount()))
                 .sum();
         int pendingCount = (int) all.stream()
                 .filter(s -> s.getBillingStatus() == MonthlySettlement.BillingStatus.PENDING)
@@ -78,8 +75,7 @@ public class AdminCommissionBillingService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
                         "수리점을 찾을 수 없습니다."));
 
-        int rate = shop.getFeeRate();
-        long feeAmount = settlement.getTotalPaymentAmount() * rate / 100;
+        long feeAmount = PlatformPolicy.applyFee(settlement.getTotalPaymentAmount());
         String dueDate = resolveDueDate(settlement);
 
         settlement.markNotified(dueDate);
@@ -113,8 +109,7 @@ public class AdminCommissionBillingService {
                 return;
             }
 
-            int rate = shop.getFeeRate();
-            long feeAmount = settlement.getTotalPaymentAmount() * rate / 100;
+            long feeAmount = PlatformPolicy.applyFee(settlement.getTotalPaymentAmount());
             String dueDate = resolveDueDate(settlement);
 
             settlement.markNotified(dueDate);
@@ -133,19 +128,6 @@ public class AdminCommissionBillingService {
                 .toList();
     }
 
-    /** 수리점 수수료율 변경 (1~100 범위) */
-    @Transactional
-    public void updateShopFeeRate(Long shopId, int feeRate) {
-        if (feeRate < 1 || feeRate > 100) {
-            throw new BusinessException(ErrorCode.VALIDATION_ERROR,
-                    "수수료율은 1~100 사이여야 합니다.");
-        }
-        RepairShop shop = repairShopRepository.findById(shopId)
-                .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND,
-                        "수리점을 찾을 수 없습니다."));
-        shop.setFeeRate(feeRate);
-    }
-
     /** 납부 기한 변경 */
     @Transactional
     public CommissionBillingResponse updateDueDate(Long settlementId, String dueDate) {
@@ -159,8 +141,9 @@ public class AdminCommissionBillingService {
     }
 
     private CommissionBillingResponse toResponse(MonthlySettlement s, RepairShop shop) {
-        int rate = shop != null ? shop.getFeeRate() : 10;
-        long feeAmount = s.getTotalPaymentAmount() * rate / 100;
+        // 수수료율은 전 수리점 고정 10% (개별 수수료율 미사용)
+        int rate = PlatformPolicy.FEE_RATE_PERCENT;
+        long feeAmount = PlatformPolicy.applyFee(s.getTotalPaymentAmount());
         // 저장된 납부 기한이 있으면 우선 사용, 없으면 익월 5일로 계산
         String dueDate = resolveDueDate(s);
         String notifiedAt = s.getNotifiedAt() != null

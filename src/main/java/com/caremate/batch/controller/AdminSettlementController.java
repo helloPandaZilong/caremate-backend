@@ -111,19 +111,6 @@ public class AdminSettlementController {
     }
 
     /**
-     * 수리점 수수료율 변경
-     * PUT /api/admin/settlements/commission/shop/{shopId}/fee-rate?feeRate=12
-     */
-    @PutMapping("/commission/shop/{shopId}/fee-rate")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> updateShopFeeRate(
-            @PathVariable Long shopId,
-            @RequestParam int feeRate) {
-        adminCommissionBillingService.updateShopFeeRate(shopId, feeRate);
-        return ResponseEntity.ok(ApiResponse.success(null));
-    }
-
-    /**
      * 납부 기한 변경
      * PUT /api/admin/settlements/commission/{settlementId}/due-date?dueDate=2026-07-10
      */

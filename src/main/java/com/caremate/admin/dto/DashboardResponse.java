@@ -17,10 +17,15 @@ public record DashboardResponse(
             double claimPackageSuccessRate
     ) {}
 
-    /** 월별 수익 막대 그래프 데이터 (최근 6개월) */
+    /**
+     * 월별 수익 비교 막대 그래프 데이터 (최근 6개월).
+     * platformRevenue: 월별 플랫폼 수익(= 정산 총액 × 고정 수수료율)
+     * settlementTotal: 월별 수리점 전체 정산 총액(gross)
+     */
     public record MonthlyRevenue(
-            String month,   // YYYY-MM
-            long amount
+            String month,          // YYYY-MM
+            long platformRevenue,
+            long settlementTotal
     ) {}
 
     /** 월별 보험 청구 패킷 꼭짓점 그래프 데이터 (최근 6개월) */
