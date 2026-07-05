@@ -7,6 +7,7 @@ import com.caremate.repair.service.AiParseLogService;
 import com.caremate.repair.service.GeminiService;
 import com.caremate.repair.service.RepairFileParserService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -18,6 +19,7 @@ import org.springframework.web.multipart.MultipartFile;
  * POST /api/shop/reports/parse-file
  * POST /api/shop/reports/feedback
  */
+@Slf4j
 @RestController
 @RequestMapping("/api/shop/reports")
 @RequiredArgsConstructor
@@ -38,9 +40,23 @@ public class RepairReportParseController {
             @RequestParam(value = "customerName", required = false) String customerName,
             @RequestParam(value = "deviceModel",  required = false) String deviceModel,
             @RequestParam(value = "damageDesc",   required = false) String damageDesc) {
-        String fileText = fileParserService.parse(file);
-        String result = geminiService.parseRepairData(fileText, customerName, deviceModel, damageDesc);
-        return ApiResponse.success(result);
+
+        log.info("[ParseFile] 요청 시작 — 파일: {}, 크기: {}B, 고객: {}, 기기: {}",
+                file.getOriginalFilename(), file.getSize(), customerName, deviceModel);
+
+        try {
+            String fileText = fileParserService.parse(file);
+            log.info("[ParseFile] 파일 파싱 완료 — 텍스트 {}자, Gemini 호출 시작", fileText.length());
+
+            String result = geminiService.parseRepairData(fileText, customerName, deviceModel, damageDesc);
+            log.info("[ParseFile] 완료 — 결과 {}자", result.length());
+
+            return ApiResponse.success(result);
+        } catch (Exception e) {
+            log.error("[ParseFile] 처리 실패 — 파일: {}, 고객: {}, 기기: {}, 원인: {}",
+                    file.getOriginalFilename(), customerName, deviceModel, e.getMessage(), e);
+            throw e;
+        }
     }
 
     /**

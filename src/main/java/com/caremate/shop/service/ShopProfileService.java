@@ -3,6 +3,8 @@ package com.caremate.shop.service;
 import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.global.security.AuthUtil;
+import com.caremate.member.entity.Member;
+import com.caremate.member.repository.MemberRepository;
 import com.caremate.shop.dto.OperatingHoursResponse;
 import com.caremate.shop.dto.OperatingHoursUpdateRequest;
 import com.caremate.shop.dto.ShopProfileResponse;
@@ -16,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.List;
@@ -27,6 +30,7 @@ public class ShopProfileService {
 
     private final RepairShopRepository repairShopRepository;
     private final ShopOperatingHoursRepository operatingHoursRepository;
+    private final MemberRepository memberRepository;
     private final AuthUtil authUtil;
 
     /** 현재 로그인한 수리점 계정의 RepairShop 엔티티 조회 (자점 데이터 접근 원칙의 기준점) */
@@ -102,6 +106,10 @@ public class ShopProfileService {
     }
 
     private ShopProfileResponse toProfileResponse(RepairShop shop) {
+        LocalDate joinedAt = memberRepository.findById(shop.getMemberId())
+                .map(Member::getCreatedAt)
+                .map(dt -> dt.toLocalDate())
+                .orElse(null);
         return new ShopProfileResponse(
                 shop.getId(),
                 shop.getBusinessNumber(),
@@ -110,7 +118,8 @@ public class ShopProfileService {
                 shop.getLatitude(),
                 shop.getLongitude(),
                 shop.getPhone(),
-                shop.getStatus().name()
+                shop.getStatus().name(),
+                joinedAt
         );
     }
 

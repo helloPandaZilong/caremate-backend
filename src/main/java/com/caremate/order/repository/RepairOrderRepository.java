@@ -36,7 +36,7 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
     @Query(value = """
             SELECT o FROM RepairOrder o
             WHERE o.repairShopId = :shopId
-              AND (:status IS NULL OR o.status = :status)
+              AND (:#{#statuses == null || #statuses.isEmpty()} = true OR o.status IN :statuses)
               AND (:dateFrom IS NULL OR FUNCTION('DATE', o.reservedVisitAt) >= :dateFrom)
               AND (:dateTo IS NULL OR FUNCTION('DATE', o.reservedVisitAt) <= :dateTo)
               AND (:customerName IS NULL OR EXISTS (
@@ -49,7 +49,7 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
             countQuery = """
             SELECT COUNT(o) FROM RepairOrder o
             WHERE o.repairShopId = :shopId
-              AND (:status IS NULL OR o.status = :status)
+              AND (:#{#statuses == null || #statuses.isEmpty()} = true OR o.status IN :statuses)
               AND (:dateFrom IS NULL OR FUNCTION('DATE', o.reservedVisitAt) >= :dateFrom)
               AND (:dateTo IS NULL OR FUNCTION('DATE', o.reservedVisitAt) <= :dateTo)
               AND (:customerName IS NULL OR EXISTS (
@@ -59,7 +59,7 @@ public interface RepairOrderRepository extends JpaRepository<RepairOrder, Long> 
                   ))
             """)
     Page<RepairOrder> searchByShop(@Param("shopId") Long shopId,
-                                    @Param("status") OrderStatus status,
+                                    @Param("statuses") List<OrderStatus> statuses,
                                     @Param("dateFrom") LocalDate dateFrom,
                                     @Param("dateTo") LocalDate dateTo,
                                     @Param("customerName") String customerName,
