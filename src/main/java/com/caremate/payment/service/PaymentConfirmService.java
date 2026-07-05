@@ -14,6 +14,7 @@ import com.caremate.payment.dto.PaymentConfirmRequest;
 import com.caremate.payment.dto.PaymentConfirmResponse;
 import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
+import com.caremate.payment.service.port.PaymentIntegrityRecorder;
 import com.caremate.repair.repository.RepairReportRepository;
 import com.caremate.settlement.dto.SettlementResult;
 import com.caremate.settlement.service.SettlementEngine;
@@ -38,6 +39,7 @@ public class PaymentConfirmService {
     private final SettlementEngine settlementEngine;
     private final ApplicationEventPublisher eventPublisher;
     private final TossPaymentsClient tossPaymentsClient;
+    private final PaymentIntegrityRecorder paymentIntegrityRecorder;
 
     /**
      * 결제 승인 콜백 — 단일 @Transactional
@@ -165,6 +167,10 @@ public class PaymentConfirmService {
         // 10. 상태 변경 이벤트 발행 → 3번이 AFTER_COMMIT으로 알림 발송
         eventPublisher.publishEvent(new OrderStatusChangedEvent(
                 this, orderId, memberId, previousStatus, OrderStatus.PAYMENT_COMPLETED, null));
+
+        // 11. 결제 무결성 기준선 등록 (payment_integrity_logs) — 동기 베스트에포트.
+        //     실패해도 예외를 던지지 않아 결제 흐름에는 영향을 주지 않는다(어댑터에서 흡수).
+        paymentIntegrityRecorder.record(payment.getId());
 
         log.info("[결제 승인 완료] orderId={}, paymentId={}, expectedRefund={}",
                 orderId, payment.getId(), result.getTotalExpectedRefundAmount());
