@@ -51,8 +51,7 @@ public class RepairOrderService {
      */
     private static final Set<OrderStatus> RESERVATION_COUNT_INCLUDED_STATUSES = EnumSet.of(
             OrderStatus.ACCEPTED, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_IMPOSSIBLE,
-            OrderStatus.REPAIR_DONE, OrderStatus.PAYMENT_COMPLETED, OrderStatus.CLAIM_REQUESTED,
-            OrderStatus.CLAIM_COMPLETED, OrderStatus.RECEIPT_UPLOADED);
+            OrderStatus.REPAIR_DONE);
 
     private final RepairOrderRepository repairOrderRepository;
     private final OrderImageRepository orderImageRepository;
