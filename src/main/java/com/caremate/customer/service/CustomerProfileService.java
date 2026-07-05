@@ -24,15 +24,13 @@ public class CustomerProfileService {
 
     /**
      * 고객 프로필 수정 (name, phoneNumber).
-     * NOTE: 1번 Member 엔티티에 updateProfile(name, phoneNumber) 메서드가 추가되면 활성화.
-     * 현재는 INTERNAL_ERROR 로 명시적으로 실패시켜 누락을 가시화한다.
+     * 소셜 가입자의 전화번호 온보딩 입력도 이 경로로 저장된다.
      */
     @Transactional
     public CustomerProfileResponse updateProfile(Long memberId, CustomerProfileUpdateRequest req) {
         Member member = getOrThrow(memberId);
-        // TODO(1번 연동): member.updateProfile(req.getName(), req.getPhoneNumber()); 추가 후 아래 라인 제거
-        throw new BusinessException(ErrorCode.INTERNAL_ERROR,
-                "프로필 수정 기능 대기 중 - Member.updateProfile(name, phoneNumber) 추가 필요 (memberId=" + member.getId() + ")");
+        member.updateProfile(req.getName(), req.getPhoneNumber());
+        return CustomerProfileResponse.from(member);
     }
 
     private Member getOrThrow(Long memberId) {

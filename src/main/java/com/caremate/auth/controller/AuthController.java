@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -28,6 +29,10 @@ public class AuthController {
     private static final long ACCESS_TOKEN_EXPIRES_IN = 1800L;
 
     private final AuthService authService;
+
+    // jwt.refresh-expiration(ms)과 항상 일치시키기 위해 쿠키 만료값을 설정에서 계산한다 (하드코딩 금지)
+    @Value("${jwt.refresh-expiration}")
+    private long refreshExpirationMillis;
 
     // 수리 고객 회원가입 API
     @PostMapping("/signup/customer")
@@ -96,7 +101,7 @@ public class AuthController {
     private ResponseCookie refreshCookie(String token) {
         return ResponseCookie.from(REFRESH_COOKIE_NAME, token)
                 .httpOnly(true).secure(true).path("/")
-                .maxAge(Duration.ofDays(14)).sameSite("None").build();
+                .maxAge(Duration.ofMillis(refreshExpirationMillis)).sameSite("None").build();
     }
 
     private String resolveAccess(HttpServletRequest request) {
