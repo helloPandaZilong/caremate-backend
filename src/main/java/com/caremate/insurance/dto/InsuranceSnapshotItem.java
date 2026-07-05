@@ -21,6 +21,7 @@ public class InsuranceSnapshotItem {
     private Long policyId;
     private String providerType;          // TELECOM / CARD
     private Integer claimOrder;           // 1=통신사, 2=카드사
+    private String providerName;          // 제공사명(KT, 하나카드 등) — 예상 보험금 알림 표시용
     private Integer coveragePerIncident;
     private Integer annualLimit;
     private Integer annualClaimLimit;

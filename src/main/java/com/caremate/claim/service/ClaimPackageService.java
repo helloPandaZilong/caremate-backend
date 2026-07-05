@@ -8,6 +8,9 @@ import com.caremate.global.exception.BusinessException;
 import com.caremate.global.exception.ErrorCode;
 import com.caremate.notification.event.ClaimDispatchFailedEvent;
 import com.caremate.notification.event.ClaimDispatchSuccessEvent;
+import com.caremate.notification.event.NotificationEvent;
+import com.caremate.notification.service.AdminMemberProvider;
+import com.caremate.notification.service.NotificationService;
 import com.caremate.settlement.entity.InsuranceClaim;
 import com.caremate.settlement.repository.InsuranceClaimRepository;
 import com.caremate.settlement.service.port.PolicyAccumulatorPort;
@@ -18,6 +21,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 
 /**
  * 기능 C(청구하기(제출 패키지(zip) 다운로드))
@@ -68,6 +73,12 @@ public class ClaimPackageService {
     private final ApplicationEventPublisher eventPublisher;
     private final AuditService auditService;
 
+    private final NotificationService notificationService;
+    private final AdminMemberProvider adminMemberProvider;
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
     /**
      * 청구하기(=패키지 다운로드).
      * @return 다운로드할 zip 바이트 (항상 반환)
@@ -94,9 +105,13 @@ public class ClaimPackageService {
             }
 
             // 1) 상태전이: PAYMENT_COMPLETED → CLAIM_REQUESTED
+            // REQUIRES_NEW 로 먼저 커밋되므로, 이후 패키지 생성 실패 시에도 관리자 재시도 대상이 남는다.
             repairOrderClaimPort.markClaimRequested(repairOrderId);
 
-            // 2) 패키지 생성 (여기서 에러 나면 1번도 롤백)
+            // outer 트랜잭션의 영속성 컨텍스트에는 이전 PAYMENT_COMPLETED 상태의 RepairOrder가 남아 있을 수 있으므로 비운다.
+            entityManager.clear();
+
+            // 2) 패키지 생성
             byte[] zip = packageGenerator.generateZip(mapToInput(repairOrderId, ctx));
 
             // 3) 상태전이: CALCULATED → PACKAGE_READY
@@ -130,11 +145,11 @@ public class ClaimPackageService {
             auditService.recordFailure(repairOrderId, ctx.orderNo(), requesterId,
                     ctx.paymentId(), errorCode, e.getMessage());
 
-            // 9) 실패 이벤트 publish + 롤백
+            // 9) 실패 알림은 현재 트랜잭션 rollback 과 무관하게 고객 + 관리자에게 즉시 저장/발송
             log.error("[청구 패키지 생성 실패] orderId={}", repairOrderId, e);
-            eventPublisher.publishEvent(new ClaimDispatchFailedEvent(
-                    ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage()));
-            throw new BusinessException(ErrorCode.PACKAGE_GENERATION_FAILED, "서류 생성 중 오류 발생"); // 트랜잭션 롤백 실행
+            sendClaimDispatchFailedImmediately(ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage());
+
+            throw new BusinessException(ErrorCode.PACKAGE_GENERATION_FAILED, "서류 생성 중 오류 발생");
         }
     }
 
@@ -201,10 +216,36 @@ public class ClaimPackageService {
 
         } catch (Exception e) {
             log.error("[재시도 실패] orderId={} error={}", repairOrderId, e.getMessage());
-            eventPublisher.publishEvent(new ClaimDispatchFailedEvent(
-                    ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage()));
+            sendClaimDispatchFailedImmediately(ctx.memberId(), repairOrderId, ctx.orderNo(), e.getMessage());
             throw e; // 호출자(ClaimRetryService)가 건별로 catch
         }
+    }
+
+    private void sendClaimDispatchFailedImmediately(Long customerMemberId,
+                                                    Long repairOrderId,
+                                                    String orderNo,
+                                                    String failureReason) {
+        // 고객 - 실패 알림
+        sendImmediately(new ClaimDispatchFailedEvent(
+                customerMemberId,
+                repairOrderId,
+                orderNo,
+                failureReason
+        ));
+
+        // 관리자 - 실패 알림
+        adminMemberProvider.findActiveAdminMemberIds()
+                .forEach(adminId -> sendImmediately(new ClaimDispatchFailedEvent(
+                        adminId,
+                        repairOrderId,
+                        orderNo,
+                        failureReason
+                )));
+    }
+
+    private void sendImmediately(NotificationEvent event) {
+        var notification = notificationService.create(event);
+        notificationService.dispatch(notification);
     }
 
     private ClaimPackageGenerator.PackageInput mapToInput(Long orderId, RepairOrderClaimPort.OrderClaimContext ctx) {

@@ -35,7 +35,6 @@ public class NotificationMessageTemplate {
         if (event instanceof NoShowWarningEvent e) {
             return "예약 접수번호 " + e.orderNo()
                     + " 건이 아직 수리 시작 처리되지 않았습니다. "
-                    + "고객이 방문했다면 [수리 시작]을 눌러주세요. "
                     + "자동 노쇼 예정 시각: " + DATE_TIME.format(e.noShowAt());
         }
         if (event instanceof NoShowEvent e) {
@@ -46,6 +45,10 @@ public class NotificationMessageTemplate {
         if (event instanceof RepairImpossibleEvent e) {
             return "수리가 불가능한 상태로 판정되었습니다. 접수번호 " + e.orderNo()
                     + ", 사유: " + safe(e.reason());
+        }
+        if (event instanceof RepairStartedEvent e) {
+            return "수리가 시작되었습니다. 접수번호 " + e.orderNo()
+                    + ". 수리 진행 상황은 대시보드에서 확인할 수 있습니다.";
         }
         if (event instanceof ReportModifiedEvent e) {
             return "수리 리포트가 수정되었습니다. 접수번호 " + e.orderNo()
@@ -61,9 +64,12 @@ public class NotificationMessageTemplate {
             String detail = e.claims() == null || e.claims().isEmpty()
                     ? ""
                     : " (" + e.claims().stream()
-                    .map(c -> c.providerName() + " " + money(c.expectedAmount()) + "원")
+                    .map(c -> claimName(c.providerName(), c.providerType()) + " " + money(c.expectedAmount()) + "원")
                     .collect(Collectors.joining(", ")) + ")";
             return "예상 환급액은 총 " + money(e.expectedRefundAmount()) + "원입니다." + detail;
+        }
+        if (event instanceof ClaimRequestedEvent e) {
+            return "고객이 보험 청구 패키지를 요청했습니다. 접수번호 " + e.orderNo();
         }
         if (event instanceof ClaimDispatchSuccessEvent e) {
             return "청구 패키지가 준비되었습니다. 각 보험사 채널에서 직접 제출해 주세요. 접수번호 " + e.orderNo();
@@ -110,4 +116,15 @@ public class NotificationMessageTemplate {
     private String safe(String text) {
         return text == null || text.isBlank() ? "미기재" : text;
     }
+
+    private String claimName(String providerName, String providerType) {
+        if (providerName != null && !providerName.isBlank()) {
+            return providerName;
+        }
+        if (providerType != null && !providerType.isBlank()) {
+            return providerType;
+        }
+        return "보험";
+    }
+
 }

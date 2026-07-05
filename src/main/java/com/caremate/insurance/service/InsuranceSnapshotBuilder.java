@@ -71,6 +71,7 @@ public class InsuranceSnapshotBuilder {
             items.add(InsuranceSnapshotItem.builder()
                     .policyId(policy.getId())
                     .providerType(policy.getProviderType())
+                    .providerName(product.getProviderName())
                     .claimOrder(claimOrder)
                     .coveragePerIncident(product.getCoveragePerIncident())
                     .annualLimit(product.getAnnualLimit())

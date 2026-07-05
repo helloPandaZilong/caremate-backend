@@ -8,6 +8,8 @@ import com.caremate.member.repository.MemberRepository;
 import com.caremate.order.entity.OrderStatus;
 import com.caremate.order.entity.RepairOrder;
 import com.caremate.order.repository.RepairOrderRepository;
+import com.caremate.order.entity.OrderStatusHistory;
+import com.caremate.order.repository.OrderStatusHistoryRepository;
 import com.caremate.payment.entity.Payment;
 import com.caremate.payment.repository.PaymentRepository;
 import com.caremate.repair.entity.RepairReport;
@@ -17,6 +19,8 @@ import com.caremate.shop.repository.RepairShopRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -42,6 +46,7 @@ import java.util.List;
 public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
 
     private final RepairOrderRepository repairOrderRepository;
+    private final OrderStatusHistoryRepository statusHistoryRepository;
     private final RepairReportRepository repairReportRepository;
     private final PaymentRepository paymentRepository;
     private final MemberRepository memberRepository;       // 추가: 고객 이름
@@ -122,30 +127,58 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
     }
 
     @Override
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markClaimRequested(Long repairOrderId) {
         RepairOrder order = repairOrderRepository.findById(repairOrderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+
         // 가드: PAYMENT_COMPLETED 에서만 CLAIM_REQUESTED 로 전이 허용
         if (order.getStatus() != OrderStatus.PAYMENT_COMPLETED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "CLAIM_REQUESTED 전이 불가. 현재=" + order.getStatus());
         }
+
+        OrderStatus previousStatus = order.getStatus();
+
         order.setStatus(OrderStatus.CLAIM_REQUESTED);
         repairOrderRepository.save(order);
+
+        statusHistoryRepository.save(OrderStatusHistory.builder()
+                .repairOrderId(order.getId())
+                .previousStatus(previousStatus)
+                .changedStatus(OrderStatus.CLAIM_REQUESTED)
+                .changedBy(order.getMemberId())
+                .note("청구 패키지 요청")
+                .build());
+
         log.info("[청구] 상태 전이 → CLAIM_REQUESTED orderId={}", repairOrderId);
     }
 
     @Override
+    @Transactional
     public void markClaimCompleted(Long repairOrderId) {
         RepairOrder order = repairOrderRepository.findById(repairOrderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));
+
         // 가드: CLAIM_REQUESTED 에서만 CLAIM_COMPLETED 로 전이 허용
         if (order.getStatus() != OrderStatus.CLAIM_REQUESTED) {
             throw new BusinessException(ErrorCode.INVALID_STATE_TRANSITION,
                     "CLAIM_COMPLETED 전이 불가. 현재=" + order.getStatus());
         }
+
+        OrderStatus previousStatus = order.getStatus();
+
         order.setStatus(OrderStatus.CLAIM_COMPLETED);
         repairOrderRepository.save(order);
+
+        statusHistoryRepository.save(OrderStatusHistory.builder()
+                .repairOrderId(order.getId())
+                .previousStatus(previousStatus)
+                .changedStatus(OrderStatus.CLAIM_COMPLETED)
+                .changedBy(null)
+                .note("청구 패키지 생성 완료")
+                .build());
+
         log.info("[청구] 상태 전이 → CLAIM_COMPLETED orderId={}", repairOrderId);
     }
 
