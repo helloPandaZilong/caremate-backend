@@ -105,6 +105,26 @@ public class NoShowScheduler {
                     target.getReservedVisitAt().plusHours(GRACE_PERIOD_HOURS)
             ));
 
+            repairOrderRepository.findById(target.getOrderId())
+                    .ifPresent(order -> {
+                        boolean customerAlreadySent =
+                                notificationRepository.existsByMemberIdAndRepairOrderIdAndType(
+                                        order.getMemberId(),
+                                        target.getOrderId(),
+                                        NotificationType.NO_SHOW_WARNING
+                                );
+
+                        if (!customerAlreadySent) {
+                            eventPublisher.publishEvent(new NoShowWarningEvent(
+                                    order.getMemberId(),
+                                    target.getOrderId(),
+                                    target.getOrderNo(),
+                                    target.getReservedVisitAt(),
+                                    target.getReservedVisitAt().plusHours(GRACE_PERIOD_HOURS)
+                            ));
+                        }
+                    });
+
             log.info("[NoShowScheduler] NO_SHOW_WARNING 발행. orderId={}, shopMemberId={}",
                     target.getOrderId(),
                     target.getShopMemberId());

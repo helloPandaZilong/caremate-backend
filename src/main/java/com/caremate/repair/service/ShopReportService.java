@@ -7,13 +7,16 @@ import com.caremate.member.repository.MemberRepository;
 import com.caremate.notification.event.ReportModifiedEvent;
 import com.caremate.order.entity.OrderImage;
 import com.caremate.order.entity.OrderStatus;
+import com.caremate.order.entity.OrderStatusHistory;
 import com.caremate.order.entity.RepairOrder;
+import com.caremate.order.event.OrderStatusChangedEvent;
 import com.caremate.order.repository.OrderImageRepository;
 import com.caremate.order.repository.RepairOrderRepository;
 import com.caremate.repair.dto.GetReportResponse;
 import com.caremate.repair.dto.SaveReportRequest;
 import com.caremate.repair.entity.RepairReport;
 import com.caremate.repair.repository.RepairReportRepository;
+import com.caremate.order.repository.OrderStatusHistoryRepository;
 import org.springframework.context.ApplicationEventPublisher;
 import com.openhtmltopdf.extend.FSSupplier;
 import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
@@ -39,6 +42,7 @@ public class ShopReportService {
     private final RepairReportRepository repairReportRepository;
     private final RepairOrderRepository  repairOrderRepository;
     private final OrderImageRepository   orderImageRepository;
+    private final OrderStatusHistoryRepository orderStatusHistoryRepository;
     private final MemberRepository       memberRepository;
     private final S3UploadService        s3UploadService;
     private final TemplateEngine         templateEngine;
@@ -66,6 +70,7 @@ public class ShopReportService {
         }
 
         boolean isModification = order.getStatus() == OrderStatus.REPAIR_DONE;
+        boolean isFirstReport = order.getStatus() == OrderStatus.IN_REPAIR;
 
         RepairReport report = repairReportRepository.findByRepairOrderId(orderId)
                 .map(existing -> {
@@ -97,6 +102,31 @@ public class ShopReportService {
 
         repairReportRepository.save(report);
         log.info("[ShopReportService] 리포트 저장 완료. orderId={}, isModification={}", orderId, isModification);
+
+        if (isFirstReport) {
+            OrderStatus previous = order.getStatus();
+
+            order.setStatus(OrderStatus.REPAIR_DONE);
+            order.setUpdatedAt(LocalDateTime.now());
+            repairOrderRepository.save(order);
+
+            orderStatusHistoryRepository.save(OrderStatusHistory.builder()
+                    .repairOrderId(order.getId())
+                    .previousStatus(previous)
+                    .changedStatus(OrderStatus.REPAIR_DONE)
+                    .changedBy(null)
+                    .note("수리 리포트 작성 완료")
+                    .build());
+
+            eventPublisher.publishEvent(new OrderStatusChangedEvent(
+                    this,
+                    order.getId(),
+                    order.getMemberId(),
+                    previous,
+                    OrderStatus.REPAIR_DONE,
+                    "수리 리포트 작성 완료"
+            ));
+        }
 
         // REPAIR_DONE 이후 수정 → 고객에게 재알림
         if (isModification) {
