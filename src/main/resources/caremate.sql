@@ -46,6 +46,7 @@ CREATE TABLE repair_shops (
     fee_rate        INT            NOT NULL DEFAULT 10 COMMENT '플랫폼 수수료율(%)',
     avg_rating      DECIMAL(3, 2)  NOT NULL DEFAULT 0 COMMENT '평균 별점 캐시',
     review_count    INT            NOT NULL DEFAULT 0 COMMENT '별점 개수 캐시',
+    brands          VARCHAR(50)    NULL COMMENT '취급 브랜드 콤마 구분 (예: Apple,Samsung)',
     updated_at      DATETIME       NOT NULL,
     PRIMARY KEY (id),
     UNIQUE KEY uq_repair_shops_business_number (business_number),
