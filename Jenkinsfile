@@ -26,6 +26,7 @@ pipeline {
         // 2. Maven 빌드
         stage('Maven Build') {
             steps {
+                sh 'chmod +x mvnw'
                 sh './mvnw package -DskipTests -B'
             }
         }
