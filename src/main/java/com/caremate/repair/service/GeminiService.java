@@ -34,7 +34,7 @@ public class GeminiService {
             당신은 스마트폰 수리점의 수리 결과 문서를 분석하는 AI입니다.
             아래 수리 기록 데이터를 분석하여 반드시 JSON 객체 하나만 반환하세요.
             배열이 아닌 단일 객체여야 합니다. 설명 텍스트는 절대 포함하지 마세요.
-            파일에 여러 접수 건(수리 주문)이 있는 경우 가장 최근(마지막) 접수 건 하나를 기준으로 작성하세요.
+            파일에 여러 접수 건(수리 주문)이 있는 경우, 참고 고객명과 기기명이 모두 일치하는 행을 추출하세요. 고객명만 제공된 경우 고객명이 일치하는 행을 추출하세요. 일치하는 행이 없으면 customerName을 null로 반환하세요.
             단, 해당 접수 건에 교체 부품이 여러 개인 경우 모두 repairRows 배열에 포함해야 합니다. 행 하나가 아니라 접수 건 전체를 기준으로 하세요.
 
             반환 JSON 스키마:
@@ -69,9 +69,9 @@ public class GeminiService {
 
         StringBuilder context = new StringBuilder();
         if (customerName != null || deviceModel != null || damageDesc != null) {
-            context.append("\n\n현재 접수 건 참고 정보 (파일에 여러 건이 있을 경우 이 기기/증상과 일치하는 수리 기록을 우선 추출하세요):");
-            if (customerName != null) context.append("\n- 참고 고객명(파일 대조용, 절대 customerName 출력에 사용 금지): ").append(customerName);
-            if (deviceModel  != null) context.append("\n- 기기: ").append(deviceModel);
+            context.append("\n\n현재 접수 건 참고 정보 (파일에 여러 건이 있을 경우 고객명과 기기명을 함께 사용하여 해당 건을 추출하세요. 고객명이 같더라도 기기명이 다르면 다른 접수 건입니다):");
+            if (customerName != null) context.append("\n- 매칭 기준 고객명: ").append(customerName);
+            if (deviceModel  != null) context.append("\n- 매칭 기준 기기명(고객명과 기기명이 모두 일치하는 행을 추출할 것): ").append(deviceModel);
             if (damageDesc   != null) context.append("\n- 고객 접수 증상(고객 자가 기술이므로 수리 기록 파일과 불일치 시 파일 내용을 우선하고, diagnosis 작성 시 보조 참고로만 활용): ").append(damageDesc);
         }
         String prompt = SYSTEM_PROMPT + context + "\n\n수리 기록 데이터:\n" + fileText;

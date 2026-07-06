@@ -133,7 +133,18 @@ public class ShopOrderService {
 
     @Transactional
     public OrderStatusChangeResponse completeRepair(Long orderId) {
-        return transitionStatus(orderId, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_DONE, null);
+        Long shopId = currentShopId();
+        RepairOrder order = lockOwnedOrderForUpdate(orderId, shopId);
+        // saveReport가 이미 전이한 경우 중복 호출 방어 (idempotent)
+        if (order.getStatus() == OrderStatus.REPAIR_DONE) {
+            return new OrderStatusChangeResponse(orderId, OrderStatus.REPAIR_DONE, OrderStatus.REPAIR_DONE);
+        }
+        guardStatus(order, OrderStatus.IN_REPAIR, OrderStatus.REPAIR_DONE);
+        OrderStatus previous = order.getStatus();
+        order.setStatus(OrderStatus.REPAIR_DONE);
+        repairOrderRepository.save(order);
+        recordHistoryAndPublish(order, previous, OrderStatus.REPAIR_DONE, null);
+        return new OrderStatusChangeResponse(orderId, previous, OrderStatus.REPAIR_DONE);
     }
 
     @Transactional
