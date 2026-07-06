@@ -408,20 +408,20 @@ VALUES
  1, 990, 990,
  100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', 'https://pf.kakao.com/_rxepcj', '우리카드 전용 월 9,90원', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_xdPHxmb', '우리카드 전용 월 9,90원', NOW()),
 
 -- 롯데카드
 ('롯데카드 휴대폰케어', 'CARD', '롯데카드',
  1, 1800, 1800,
  100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', 'https://pf.kakao.com/_rxepcj', '롯데카드 전용 월 1,800원', NOW()),
+ 'KAKAO', 'https://pf.kakao.com/_fxlzNG', '롯데카드 전용 월 1,800원', NOW()),
 
 -- KB국민카드
 ('KB국민카드 폰케어서비스', 'CARD', 'KB국민카드',
  1, 990, 990,
  100000, 100000, 2,
  'FIXED', 30000, 0.00, 0,
- 'KAKAO', 'https://pf.kakao.com/_rxepcj', 'KB국민카드 전용 월 990원', NOW());
+ 'KAKAO', 'https://pf.kakao.com/_mExdTn', 'KB국민카드 전용 월 990원', NOW());
 
 commit;
