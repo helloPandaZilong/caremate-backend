@@ -20,6 +20,12 @@ public record ShopProfileUpdateRequest(
 
         @NotBlank
         @Pattern(regexp = "^0\\d{1,2}-?\\d{3,4}-?\\d{4}$", message = "올바른 연락처 형식이 아닙니다.")
-        String phone
+        String phone,
+
+        @Size(max = 50)
+        String ownerName,
+
+        @Size(max = 50)
+        String brands
 ) {
 }

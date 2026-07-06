@@ -12,6 +12,9 @@ public record ShopProfileResponse(
         BigDecimal longitude,
         String phone,
         String status,
-        LocalDate joinedAt
+        LocalDate joinedAt,
+        String email,
+        String ownerName,
+        String brands
 ) {
 }

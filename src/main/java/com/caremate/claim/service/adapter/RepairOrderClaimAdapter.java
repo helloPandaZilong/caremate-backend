@@ -155,7 +155,7 @@ public class RepairOrderClaimAdapter implements RepairOrderClaimPort {
     }
 
     @Override
-    @Transactional
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markClaimCompleted(Long repairOrderId) {
         RepairOrder order = repairOrderRepository.findById(repairOrderId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.RESOURCE_NOT_FOUND));

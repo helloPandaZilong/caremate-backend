@@ -2,6 +2,7 @@ package com.caremate.notification.service;
 
 import com.caremate.global.response.PageResponse;
 import com.caremate.notification.domain.Notification;
+import com.caremate.notification.dto.NotificationReadAllResponse;
 import com.caremate.notification.dto.NotificationReadResponse;
 import com.caremate.notification.dto.NotificationResponse;
 import com.caremate.notification.event.NotificationEvent;
@@ -98,5 +99,12 @@ public class NotificationService {
     private int normalizeSize(int size) {
         if (size < 1) return 20;
         return Math.min(size, 100);
+    }
+
+    @Transactional
+    public NotificationReadAllResponse markAllRead(Long memberId) {
+        int markedCount = notificationRepository.markAllReadByMemberId(memberId);
+        long unreadCount = notificationRepository.countByMemberIdAndReadFalse(memberId);
+        return new NotificationReadAllResponse(markedCount, unreadCount);
     }
 }

@@ -2,6 +2,7 @@ package com.caremate.notification.controller;
 
 import com.caremate.global.response.ApiResponse;
 import com.caremate.global.response.PageResponse;
+import com.caremate.notification.dto.NotificationReadAllResponse;
 import com.caremate.notification.dto.NotificationReadResponse;
 import com.caremate.notification.dto.NotificationResponse;
 import com.caremate.notification.dto.UnreadCountResponse;
@@ -51,6 +52,12 @@ public class NotificationController {
     public ResponseEntity<ApiResponse<UnreadCountResponse>> getUnreadCount() {
         Long memberId = currentMemberProvider.currentMemberId();
         return ResponseEntity.ok(ApiResponse.success(new UnreadCountResponse(notificationService.getUnreadCount(memberId))));
+    }
+
+    @PatchMapping("/read-all")
+    public ResponseEntity<ApiResponse<NotificationReadAllResponse>> markAllRead() {
+        Long memberId = currentMemberProvider.currentMemberId();
+        return ResponseEntity.ok(ApiResponse.success(notificationService.markAllRead(memberId)));
     }
 
     @PatchMapping("/{id}/read")
