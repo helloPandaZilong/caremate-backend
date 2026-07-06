@@ -58,6 +58,10 @@ public class RepairShop {
     @Column(name = "fee_rate", nullable = false, columnDefinition = "INT NOT NULL DEFAULT 10")
     private int feeRate = 10;
 
+    /** 취급 브랜드 — 콤마 구분 문자열 (예: "Apple,Samsung,Google") */
+    @Column(name = "brands", length = 50)
+    private String brands;
+
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
@@ -78,12 +82,13 @@ public class RepairShop {
     }
 
     public void updateProfile(String shopName, String address, BigDecimal latitude,
-                               BigDecimal longitude, String phone) {
+                               BigDecimal longitude, String phone, String brands) {
         this.shopName = shopName;
         this.address = address;
         this.latitude = latitude;
         this.longitude = longitude;
         this.phone = phone;
+        this.brands = brands;
     }
 
     public enum ShopStatus {

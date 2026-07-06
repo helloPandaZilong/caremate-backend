@@ -50,15 +50,21 @@ public class ShopProfileService {
     public ShopProfileResponse updateProfile(ShopProfileUpdateRequest request) {
         RepairShop shop = getCurrentShop();
 
-        shop.setShopName(request.shopName());
-        shop.setAddress(request.address());
-        if (request.latitude() != null) {
-            shop.setLatitude(BigDecimal.valueOf(request.latitude()));
+        shop.updateProfile(
+                request.shopName(),
+                request.address(),
+                request.latitude() != null ? BigDecimal.valueOf(request.latitude()) : shop.getLatitude(),
+                request.longitude() != null ? BigDecimal.valueOf(request.longitude()) : shop.getLongitude(),
+                request.phone(),
+                request.brands()
+        );
+
+        // 대표자명(ownerName) → Member.name 업데이트
+        if (request.ownerName() != null && !request.ownerName().isBlank()) {
+            memberRepository.findById(shop.getMemberId()).ifPresent(member ->
+                    member.updateProfile(request.ownerName(), member.getPhoneNumber())
+            );
         }
-        if (request.longitude() != null) {
-            shop.setLongitude(BigDecimal.valueOf(request.longitude()));
-        }
-        shop.setPhone(request.phone());
 
         RepairShop saved = repairShopRepository.save(shop);
         return toProfileResponse(saved);
@@ -106,10 +112,10 @@ public class ShopProfileService {
     }
 
     private ShopProfileResponse toProfileResponse(RepairShop shop) {
-        LocalDate joinedAt = memberRepository.findById(shop.getMemberId())
-                .map(Member::getCreatedAt)
-                .map(dt -> dt.toLocalDate())
-                .orElse(null);
+        Member member = memberRepository.findById(shop.getMemberId()).orElse(null);
+        LocalDate joinedAt = member != null ? member.getCreatedAt().toLocalDate() : null;
+        String email = member != null ? member.getEmail() : null;
+        String ownerName = member != null ? member.getName() : null;
         return new ShopProfileResponse(
                 shop.getId(),
                 shop.getBusinessNumber(),
@@ -119,7 +125,10 @@ public class ShopProfileService {
                 shop.getLongitude(),
                 shop.getPhone(),
                 shop.getStatus().name(),
-                joinedAt
+                joinedAt,
+                email,
+                ownerName,
+                shop.getBrands()
         );
     }
 
