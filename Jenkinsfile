@@ -26,6 +26,8 @@ pipeline {
         // 2. Maven 빌드
         stage('Maven Build') {
             steps {
+                sh 'java -version'
+                sh 'echo "JAVA_HOME=$JAVA_HOME"'
                 sh 'chmod +x mvnw'
                 sh './mvnw package -DskipTests -B'
             }
