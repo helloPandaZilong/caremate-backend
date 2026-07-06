@@ -7,6 +7,8 @@ pipeline {
     // ─────────────────────────────────────────────────────────────────────────
 
     environment {
+        JAVA_HOME    = '/usr/lib/jvm/java-21-openjdk-amd64'
+        PATH         = "${JAVA_HOME}/bin:${env.PATH}"
         DOCKERHUB_ID = 'pagnit'                          // DockerHub 아이디
         IMAGE_BE     = "${DOCKERHUB_ID}/caremate-be"
         IMAGE_TAG    = "${BUILD_NUMBER}"
