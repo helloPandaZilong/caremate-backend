@@ -28,8 +28,6 @@ pipeline {
         // 2. Maven 빌드
         stage('Maven Build') {
             steps {
-                sh 'java -version'
-                sh 'echo "JAVA_HOME=$JAVA_HOME"'
                 sh 'chmod +x mvnw'
                 sh './mvnw package -DskipTests -B'
             }
@@ -62,7 +60,7 @@ pipeline {
         stage('Deploy to K8s') {
             steps {
                 sh "kubectl set image deployment/caremate-be caremate-be=${IMAGE_BE}:${IMAGE_TAG} -n caremate"
-                sh "kubectl rollout status deployment/caremate-be -n caremate --timeout=120s"
+                sh "kubectl rollout status deployment/caremate-be -n caremate --timeout=300s"
             }
         }
     }
