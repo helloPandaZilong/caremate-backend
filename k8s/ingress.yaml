@@ -6,25 +6,23 @@ kind: Ingress
 metadata:
   name: caremate-ingress
   namespace: caremate
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /$2
 spec:
   ingressClassName: nginx
   rules:
     - host: caremate.local   # /etc/hosts에 Minikube IP 추가 필요
       http:
         paths:
-          # /api/** → BE 서비스
-          - path: /api(/|$)(.*)
-            pathType: ImplementationSpecific
+          # /api/** → BE 서비스 (경로 그대로 전달)
+          - path: /api
+            pathType: Prefix
             backend:
               service:
                 name: caremate-be-svc
                 port:
                   number: 8080
           # /** → FE 서비스
-          - path: /()(.*)
-            pathType: ImplementationSpecific
+          - path: /
+            pathType: Prefix
             backend:
               service:
                 name: caremate-fe-svc
