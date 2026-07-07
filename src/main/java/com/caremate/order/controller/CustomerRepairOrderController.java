@@ -26,7 +26,7 @@ import java.util.List;
 @RequestMapping("/api/customer/repair-orders")
 @RequiredArgsConstructor
 public class CustomerRepairOrderController {
-
+    // jenkins 시연용 주석
     private final RepairOrderService repairOrderService;
     private final GeminiService geminiService;
 
