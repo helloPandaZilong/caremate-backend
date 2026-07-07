@@ -1,0 +1,122 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: caremate-be
+  namespace: caremate
+  labels:
+    app: caremate-be
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: caremate-be
+  template:
+    metadata:
+      labels:
+        app: caremate-be
+    spec:
+      containers:
+        - name: caremate-be
+          image: pagnit/caremate-be:latest
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            # ── DB ──────────────────────────────────────────────────────
+            - name: DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: DB_URL
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: DB_USERNAME
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: DB_PASSWORD
+            # ── Redis ───────────────────────────────────────────────────
+            - name: REDIS_HOST
+              value: "caremate-redis-svc"
+            - name: REDIS_PORT
+              value: "6379"
+            # ── MongoDB ─────────────────────────────────────────────────
+            - name: MONGO_URI
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: MONGO_URI
+            - name: MONGO_DATABASE
+              value: "caremate_audit"
+            # ── JWT ─────────────────────────────────────────────────────
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: JWT_SECRET
+            # ── AWS S3 ──────────────────────────────────────────────────
+            - name: S3_BUCKET
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: S3_BUCKET
+            - name: AWS_ACCESS_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: AWS_ACCESS_KEY
+            - name: AWS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: AWS_SECRET_KEY
+            # ── Gemini / Kakao / Toss ───────────────────────────────────
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: GEMINI_API_KEY
+            - name: KAKAO_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: KAKAO_API_KEY
+            - name: TOSS_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: TOSS_SECRET_KEY
+            # ── Google OAuth2 ───────────────────────────────────────────
+            - name: GOOGLE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: GOOGLE_CLIENT_ID
+            - name: GOOGLE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: caremate-secrets
+                  key: GOOGLE_CLIENT_SECRET
+          # 헬스체크
+          livenessProbe:
+            httpGet:
+              path: /actuator/health
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1Gi"
+              cpu: "500m"
