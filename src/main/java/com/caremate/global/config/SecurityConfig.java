@@ -52,7 +52,7 @@ public class SecurityConfig {
                         // AuthorizationFilter가 재진입 시 SecurityContext가 비어 익명으로 처리되는 것을 방지.
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         // 전체 공개 (비회원 포함)
-                        .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
+                        .requestMatchers("/api/actuator/health", "/api/actuator/prometheus").permitAll()
                         .requestMatchers("/api/auth/logout").authenticated()   // 로그아웃은 인증 필수
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/address/**").permitAll()   // 회원가입 주소 검색 프록시
