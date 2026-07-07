@@ -17,6 +17,7 @@ public class RepairShopResponse {
     private String phone;
     private BigDecimal avgRating;
     private Integer reviewCount;
+    private String brands;
 
     public static RepairShopResponse from(RepairShop shop) {
         return RepairShopResponse.builder()
@@ -28,6 +29,7 @@ public class RepairShopResponse {
                 .phone(shop.getPhone())
                 .avgRating(shop.getAvgRating())
                 .reviewCount(shop.getReviewCount())
+                .brands(shop.getBrands())
                 .build();
     }
 }
