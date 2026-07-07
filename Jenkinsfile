@@ -60,7 +60,7 @@ pipeline {
         stage('Deploy to K8s') {
             steps {
                 sh "kubectl set image deployment/caremate-be caremate-be=${IMAGE_BE}:${IMAGE_TAG} -n caremate"
-                sh "kubectl rollout status deployment/caremate-be -n caremate --timeout=420s"
+                sh "kubectl rollout status deployment/caremate-be -n caremate --timeout=480s"
             }
         }
     }
