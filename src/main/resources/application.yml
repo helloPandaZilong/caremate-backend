@@ -56,6 +56,18 @@ jwt:
 server:
   port: ${PORT:8080}
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      show-details: always
+  metrics:
+    tags:
+      application: caremate-be
+
 # ── Google OAuth2 — Authorization Code Flow 수동 구현 ──────────────────────────
 # spring-boot-starter-oauth2-client 의존성 없이 RestClient로 직접 처리.
 oauth2:

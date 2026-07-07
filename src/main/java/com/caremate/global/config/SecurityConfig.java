@@ -52,6 +52,7 @@ public class SecurityConfig {
                         // AuthorizationFilter가 재진입 시 SecurityContext가 비어 익명으로 처리되는 것을 방지.
                         .dispatcherTypeMatchers(DispatcherType.ASYNC, DispatcherType.ERROR).permitAll()
                         // 전체 공개 (비회원 포함)
+                        .requestMatchers("/actuator/health", "/actuator/prometheus").permitAll()
                         .requestMatchers("/api/auth/logout").authenticated()   // 로그아웃은 인증 필수
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/address/**").permitAll()   // 회원가입 주소 검색 프록시
@@ -79,7 +80,9 @@ public class SecurityConfig {
         CorsConfiguration c = new CorsConfiguration();
         // 운영 배포시 실제 프론튼엔드 도메인 추가 필요 (FRONTEND_URL)
         String allowedOrigin = System.getenv("FRONTEND_URL");
-        c.setAllowedOrigins(allowedOrigin != null ? List.of(allowedOrigin) : List.of("http://localhost:3000"));
+        c.setAllowedOrigins(allowedOrigin != null
+                ? List.of(allowedOrigin, "http://caremate.local")
+                : List.of("http://localhost:3000", "http://caremate.local"));
         c.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         c.setAllowedHeaders(List.of("*"));
         c.setAllowCredentials(true);   // refresh 쿠키 주고받기 위해 필수
