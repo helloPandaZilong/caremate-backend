@@ -1,0 +1,32 @@
+# Ingress-Nginx 기반 경로 라우팅
+# 적용 전 Minikube addon 활성화 필요:
+#   minikube addons enable ingress
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: caremate-ingress
+  namespace: caremate
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /$2
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: caremate.local   # /etc/hosts에 Minikube IP 추가 필요
+      http:
+        paths:
+          # /api/** → BE 서비스
+          - path: /api(/|$)(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: caremate-be-svc
+                port:
+                  number: 8080
+          # /** → FE 서비스
+          - path: /()(.*)
+            pathType: ImplementationSpecific
+            backend:
+              service:
+                name: caremate-fe-svc
+                port:
+                  number: 80

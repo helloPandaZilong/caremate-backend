@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: caremate-be-svc
+  namespace: caremate
+spec:
+  selector:
+    app: caremate-be
+  type: ClusterIP
+  ports:
+    - port: 8080
+      targetPort: 8080
